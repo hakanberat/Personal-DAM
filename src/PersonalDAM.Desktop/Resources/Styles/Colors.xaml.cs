@@ -1,0 +1,2 @@
+namespace PersonalDAM.Desktop.Resources.Styles;
+public partial class Colors : ResourceDictionary { public Colors() => InitializeComponent(); }

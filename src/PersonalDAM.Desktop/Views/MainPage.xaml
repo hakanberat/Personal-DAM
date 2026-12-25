@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage x:Class="PersonalDAM.Desktop.Views.MainPage"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:PersonalDAM.Desktop.Localization"
+             xmlns:controls="clr-namespace:PersonalDAM.Desktop.Controls"
+             xmlns:models="clr-namespace:PersonalDAM.Desktop.Models"
+             xmlns:viewModels="clr-namespace:PersonalDAM.Desktop.ViewModels"
+             x:Name="Root" x:DataType="viewModels:MainViewModel" Padding="0">
+  <Grid RowDefinitions="*,78" ColumnDefinitions="276,*" BackgroundColor="{AppThemeBinding Light={StaticResource LightBackground}, Dark={StaticResource DarkBackground}}">
+    <Border Grid.RowSpan="2" Grid.Column="0" StrokeThickness="0" BackgroundColor="{AppThemeBinding Light={StaticResource LightSidebar}, Dark={StaticResource DarkSidebar}}">
+      <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="0,18,0,14">
+        <Grid Grid.Row="0" ColumnDefinitions="44,*" ColumnSpacing="12" Margin="20,0,20,20">
+          <Image Source="logo.png" WidthRequest="44" HeightRequest="44" />
+          <Label Grid.Column="1" Text="{loc:Translate Key=AppName}" FontFamily="Segoe UI Variable Display Semibold" FontSize="30" FontAttributes="Bold" VerticalTextAlignment="Center" LineBreakMode="TailTruncation" />
+        </Grid>
+        <VerticalStackLayout Grid.Row="1" Margin="10,0" BindableLayout.ItemsSource="{Binding NavigationItems}" Spacing="4">
+          <BindableLayout.ItemTemplate>
+            <DataTemplate x:DataType="models:NavigationItem">
+              <Grid HeightRequest="46">
+                <Button BorderWidth="0" Padding="0" Command="{Binding Source={x:Reference Root}, Path=BindingContext.NavigateCommand}"
+                        CommandParameter="{Binding}" SemanticProperties.Description="{Binding Title}">
+                  <Button.Triggers><DataTrigger TargetType="Button" Binding="{Binding IsActive}" Value="True"><Setter Property="BackgroundColor" Value="#174642" /></DataTrigger></Button.Triggers>
+                </Button>
+                <Grid ColumnDefinitions="24,*" ColumnSpacing="12" Padding="20,0" InputTransparent="True">
+                  <Image Source="{Binding Icon}" WidthRequest="20" HeightRequest="20" />
+                  <Label Grid.Column="1" Text="{Binding Title}" VerticalTextAlignment="Center" LineBreakMode="TailTruncation">
+                    <Label.Triggers><DataTrigger TargetType="Label" Binding="{Binding IsActive}" Value="True"><Setter Property="TextColor" Value="{StaticResource DarkText}" /><Setter Property="FontAttributes" Value="Bold" /></DataTrigger></Label.Triggers>
+                  </Label>
+                </Grid>
+              </Grid>
+            </DataTemplate>
+          </BindableLayout.ItemTemplate>
+        </VerticalStackLayout>
+
+        <Grid Grid.Row="2" RowDefinitions="Auto,*" Margin="0,14,0,0">
+          <Label Text="{loc:Translate Key=Folders}" Style="{StaticResource Muted}" FontSize="12" CharacterSpacing="1.1" Margin="20,4,20,9" />
+          <ScrollView Grid.Row="1" VerticalScrollBarVisibility="Default" HorizontalScrollBarVisibility="Never">
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Sources}" Margin="10,0" Spacing="8">
+              <BindableLayout.ItemTemplate>
+                <DataTemplate x:DataType="models:SourceItemViewModel">
+                  <VerticalStackLayout Spacing="0">
+                    <Grid ColumnDefinitions="20,*" HeightRequest="36">
+                      <Button Text="›" FontSize="15" Padding="0" BorderWidth="0" MinimumHeightRequest="0" IsVisible="{Binding RootFolder.HasChildren}"
+                              Command="{Binding Source={x:Reference Root}, Path=BindingContext.ToggleFolderCommand}" CommandParameter="{Binding RootFolder}" SemanticProperties.Description="{Binding RootFolder.Name}">
+                        <Button.Triggers><DataTrigger TargetType="Button" Binding="{Binding RootFolder.IsExpanded}" Value="True"><Setter Property="Text" Value="⌄" /></DataTrigger></Button.Triggers>
+                      </Button>
+                      <Grid Grid.Column="1">
+                        <Button BorderWidth="0" Padding="0" MinimumHeightRequest="0" Command="{Binding Source={x:Reference Root}, Path=BindingContext.SelectFolderCommand}"
+                                CommandParameter="{Binding RootFolder}" SemanticProperties.Description="{Binding RootFolder.Name}" ToolTipProperties.Text="{Binding RootFolder.Path}">
+                          <Button.Triggers><DataTrigger TargetType="Button" Binding="{Binding RootFolder.IsSelected}" Value="True"><Setter Property="BackgroundColor" Value="#174642" /></DataTrigger></Button.Triggers>
+                        </Button>
+                        <Grid InputTransparent="True" ColumnDefinitions="24,*" ColumnSpacing="8" Padding="0,0,10,0">
+                          <Image Source="icon_folder.png" WidthRequest="18" HeightRequest="18" />
+                          <Label Grid.Column="1" Text="{Binding RootFolder.Name}" FontSize="14" VerticalTextAlignment="Center" LineBreakMode="TailTruncation">
+                            <Label.Triggers><DataTrigger TargetType="Label" Binding="{Binding RootFolder.IsSelected}" Value="True"><Setter Property="TextColor" Value="{StaticResource DarkText}" /></DataTrigger></Label.Triggers>
+                          </Label>
+                        </Grid>
+                      </Grid>
+                    </Grid>
+                    <HorizontalStackLayout Margin="20,0,0,4" Spacing="2">
+                      <Button Text="↻" WidthRequest="32" HeightRequest="28" MinimumHeightRequest="0" Padding="0" BorderWidth="0"
+                              ToolTipProperties.Text="{loc:Translate Key=Rescan}" Command="{Binding Source={x:Reference Root}, Path=BindingContext.RescanSourceCommand}" CommandParameter="{Binding}" />
+                      <Button Text="↗" WidthRequest="32" HeightRequest="28" MinimumHeightRequest="0" Padding="0" BorderWidth="0"
+                              ToolTipProperties.Text="{loc:Translate Key=OpenFolder}" Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenSourceCommand}" CommandParameter="{Binding}" />
+                      <Button Text="×" WidthRequest="32" HeightRequest="28" MinimumHeightRequest="0" Padding="0" BorderWidth="0" TextColor="{StaticResource Danger}"
+                              ToolTipProperties.Text="{loc:Translate Key=Remove}" Command="{Binding Source={x:Reference Root}, Path=BindingContext.RemoveSourceCommand}" CommandParameter="{Binding}" />
+                      <Button Text="{loc:Translate Key=Locate}" IsVisible="{Binding IsAvailable, Converter={StaticResource InverseBoolConverter}}" FontSize="11" Padding="4,0" HeightRequest="28" MinimumHeightRequest="0"
+                              Command="{Binding Source={x:Reference Root}, Path=BindingContext.LocateSourceCommand}" CommandParameter="{Binding}" />
+                    </HorizontalStackLayout>
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding VisibleChildren}">
+                      <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:FolderItemViewModel">
+                          <Grid ColumnDefinitions="20,*" HeightRequest="36" Margin="{Binding Indent}">
+                            <Button Text="›" FontSize="15" Padding="0" BorderWidth="0" MinimumHeightRequest="0" IsVisible="{Binding HasChildren}"
+                                    Command="{Binding Source={x:Reference Root}, Path=BindingContext.ToggleFolderCommand}" CommandParameter="{Binding}" SemanticProperties.Description="{Binding Name}">
+                              <Button.Triggers><DataTrigger TargetType="Button" Binding="{Binding IsExpanded}" Value="True"><Setter Property="Text" Value="⌄" /></DataTrigger></Button.Triggers>
+                            </Button>
+                            <Grid Grid.Column="1">
+                              <Button BorderWidth="0" Padding="0" MinimumHeightRequest="0" Command="{Binding Source={x:Reference Root}, Path=BindingContext.SelectFolderCommand}"
+                                      CommandParameter="{Binding}" SemanticProperties.Description="{Binding Name}" ToolTipProperties.Text="{Binding Path}">
+                                <Button.Triggers><DataTrigger TargetType="Button" Binding="{Binding IsSelected}" Value="True"><Setter Property="BackgroundColor" Value="#174642" /></DataTrigger></Button.Triggers>
+                              </Button>
+                              <Grid InputTransparent="True" ColumnDefinitions="24,*" ColumnSpacing="8" Padding="0,0,10,0">
+                                <Image Source="icon_folder.png" WidthRequest="18" HeightRequest="18" />
+                                <Label Grid.Column="1" Text="{Binding Name}" FontSize="14" VerticalTextAlignment="Center" LineBreakMode="TailTruncation">
+                                  <Label.Triggers><DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True"><Setter Property="TextColor" Value="{StaticResource DarkText}" /></DataTrigger></Label.Triggers>
+                                </Label>
+                              </Grid>
+                            </Grid>
+                          </Grid>
+                        </DataTemplate>
+                      </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                  </VerticalStackLayout>
+                </DataTemplate>
+              </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+          </ScrollView>
+        </Grid>
+
+        <Grid Grid.Row="3" Margin="10,0" HeightRequest="46">
+          <Button BorderWidth="0" Padding="0" Command="{Binding OpenSettingsCommand}" SemanticProperties.Description="{loc:Translate Key=Settings}" />
+          <Grid ColumnDefinitions="24,*" ColumnSpacing="12" Padding="20,0" InputTransparent="True">
+            <Image Source="icon_settings.png" WidthRequest="20" HeightRequest="20" />
+            <Label Grid.Column="1" Text="{loc:Translate Key=Settings}" VerticalTextAlignment="Center" LineBreakMode="TailTruncation" />
+          </Grid>
+        </Grid>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="0" Grid.Column="1" RowDefinitions="Auto,Auto,Auto,Auto,*" Padding="20,16,14,0">
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,48" ColumnSpacing="12">
+        <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightPanel}, Dark={StaticResource DarkPanel}}" StrokeShape="RoundRectangle 9" HeightRequest="46" Padding="14,0">
+          <Grid ColumnDefinitions="28,*">
+            <Image Source="icon_search.png" WidthRequest="22" HeightRequest="22" />
+            <Entry Grid.Column="1" Text="{Binding SearchText}" Placeholder="{loc:Translate Key=SearchArchive}" ReturnType="Search" />
+          </Grid>
+        </Border>
+        <Button Grid.Column="1" Text="{loc:Translate Key=Browse}" ImageSource="icon_folder.png" ContentLayout="Left,9" Command="{Binding AddSourceCommand}" />
+        <Button Grid.Column="2" Text="{loc:Translate Key=ScanArchive}" ImageSource="icon_scan.png" ContentLayout="Left,9" Command="{Binding ScanAllCommand}" IsEnabled="{Binding HasSources}" />
+        <Border Grid.Column="3" StrokeThickness="0" BackgroundColor="#279B88" StrokeShape="RoundRectangle 24" WidthRequest="46" HeightRequest="46">
+          <Label Text="HB" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" TextColor="White" />
+        </Border>
+      </Grid>
+
+      <VerticalStackLayout Grid.Row="1" Margin="0,16,0,8" Spacing="6">
+        <Label Text="{Binding Breadcrumb}" Style="{StaticResource Muted}" FontSize="13" LineBreakMode="MiddleTruncation"
+               ToolTipProperties.Text="{Binding Breadcrumb}" />
+        <Label Text="{Binding PageTitle}" Style="{StaticResource Heading}" LineBreakMode="TailTruncation"
+               ToolTipProperties.Text="{Binding PageTitle}" />
+      </VerticalStackLayout>
+
+      <Grid Grid.Row="2" IsVisible="{Binding IsGallerySection}" RowDefinitions="Auto,4" ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="6">
+        <Button Text="{loc:Translate Key=All}" BorderWidth="0" FontAttributes="Bold" IsVisible="{Binding IsMusicSection, Converter={StaticResource InverseBoolConverter}}" Command="{Binding SelectMediaTypeCommand}" CommandParameter="all" />
+        <Button Grid.Column="1" Text="{loc:Translate Key=Photos}" BorderWidth="0" IsVisible="{Binding IsMusicSection, Converter={StaticResource InverseBoolConverter}}" Command="{Binding SelectMediaTypeCommand}" CommandParameter="photo" />
+        <Button Grid.Column="2" Text="{loc:Translate Key=Videos}" BorderWidth="0" IsVisible="{Binding IsMusicSection, Converter={StaticResource InverseBoolConverter}}" Command="{Binding SelectMediaTypeCommand}" CommandParameter="video" />
+        <Button Grid.Column="3" Text="{loc:Translate Key=MusicTab}" BorderWidth="0" IsVisible="{Binding IsMusicSection, Converter={StaticResource InverseBoolConverter}}" Command="{Binding SelectMediaTypeCommand}" CommandParameter="audio" />
+        <BoxView Grid.Row="1" Color="{StaticResource Accent}" IsVisible="{Binding IsAllTab}" CornerRadius="2" />
+        <BoxView Grid.Row="1" Grid.Column="1" Color="{StaticResource Accent}" IsVisible="{Binding IsPhotoTab}" CornerRadius="2" />
+        <BoxView Grid.Row="1" Grid.Column="2" Color="{StaticResource Accent}" IsVisible="{Binding IsVideoTab}" CornerRadius="2" />
+        <BoxView Grid.Row="1" Grid.Column="3" Color="{StaticResource Accent}" IsVisible="{Binding IsAudioTab}" CornerRadius="2" />
+        <ImageButton Grid.Column="5" Source="icon_filter.png" Style="{StaticResource IconButton}" ToolTipProperties.Text="{loc:Translate Key=Filter}" Command="{Binding ToggleFilterCommand}" />
+        <ImageButton Grid.Column="6" Source="icon_grid.png" Style="{StaticResource IconButton}" IsVisible="{Binding IsMusicSection, Converter={StaticResource InverseBoolConverter}}" Command="{Binding ToggleViewCommand}" />
+      </Grid>
+
+      <VerticalStackLayout Grid.Row="3" Spacing="8">
+        <Border IsVisible="{Binding IsFilterVisible}" BackgroundColor="{AppThemeBinding Light={StaticResource LightPanel}, Dark={StaticResource DarkPanel}}" StrokeShape="RoundRectangle 9" Padding="12" Margin="0,8,0,0">
+          <VerticalStackLayout Spacing="6">
+            <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10">
+              <Picker Title="{loc:Translate Key=Sort}" ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}" />
+              <Picker Grid.Column="1" Title="{loc:Translate Key=Folders}" ItemsSource="{Binding Sources}" ItemDisplayBinding="{Binding Name}" SelectedItem="{Binding FilterSource}" />
+              <Picker Grid.Column="2" Title="{loc:Translate Key=Filter}" ItemsSource="{Binding OrientationOptions}" SelectedItem="{Binding SelectedOrientation}" />
+              <Entry Grid.Column="3" Placeholder="{loc:Translate Key=Camera}" Text="{Binding FilterCamera}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="10">
+              <Entry Placeholder="{loc:Translate Key=StartDate}" Text="{Binding FromDate}" />
+              <Entry Grid.Column="1" Placeholder="{loc:Translate Key=EndDate}" Text="{Binding ToDate}" />
+              <Entry Grid.Column="2" Placeholder="{loc:Translate Key=MinimumResolution}" Text="{Binding MinimumResolution}" Keyboard="Numeric" />
+              <Entry Grid.Column="3" Placeholder="{loc:Translate Key=MinimumSize}" Text="{Binding MinimumSize}" Keyboard="Numeric" />
+              <Entry Grid.Column="4" Placeholder="{loc:Translate Key=MaximumMinutes}" Text="{Binding MaximumMinutes}" Keyboard="Numeric" />
+            </Grid>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10" IsVisible="{Binding IsMusicSection}">
+              <Entry Placeholder="{loc:Translate Key=Artist}" Text="{Binding FilterArtist}" />
+              <Entry Grid.Column="1" Placeholder="{loc:Translate Key=MusicAlbum}" Text="{Binding FilterMusicAlbum}" />
+            </Grid>
+            <HorizontalStackLayout Spacing="8">
+              <Label Text="{loc:Translate Key=ThumbnailSize}" VerticalTextAlignment="Center" Margin="8,0" />
+              <Slider Minimum="150" Maximum="320" Value="{Binding ThumbnailSize}" WidthRequest="110" />
+              <Button Text="{loc:Translate Key=Clear}" Command="{Binding ClearFiltersCommand}" />
+              <Button Text="{loc:Translate Key=Apply}" Style="{StaticResource PrimaryButton}" Command="{Binding ApplyFiltersCommand}" />
+            </HorizontalStackLayout>
+          </VerticalStackLayout>
+        </Border>
+        <Border IsVisible="{Binding HasSelection}" BackgroundColor="#174642" StrokeThickness="0" StrokeShape="RoundRectangle 8" Padding="10,6">
+          <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+            <Label Text="{Binding SelectionText}" FontAttributes="Bold" VerticalTextAlignment="Center" />
+            <Button Grid.Column="1" Text="{loc:Translate Key=Tags}" Command="{Binding TagSelectionCommand}" />
+            <Button Grid.Column="2" Text="{loc:Translate Key=Description}" Command="{Binding DescribeSelectionCommand}" />
+            <Button Grid.Column="3" Text="{loc:Translate Key=Date}" Command="{Binding EditDateCommand}" />
+          </Grid>
+        </Border>
+        <HorizontalStackLayout IsVisible="{Binding IsMusicSection}" Spacing="5">
+          <Button Text="{loc:Translate Key=All}" Command="{Binding ResetPlaylistCommand}" />
+          <Button Text="{loc:Translate Key=Playlists}" Command="{Binding ChoosePlaylistCommand}" CommandParameter="open" />
+          <Button Text="{loc:Translate Key=CreatePlaylist}" Command="{Binding CreatePlaylistCommand}" />
+          <Button Text="{loc:Translate Key=AddToPlaylist}" IsVisible="{Binding HasSelection}" Command="{Binding ChoosePlaylistCommand}" CommandParameter="add" />
+          <Button Text="{loc:Translate Key=RemoveSelection}" IsVisible="{Binding HasSelection}" Command="{Binding RemovePlaylistSelectionCommand}" />
+          <Button Text="{loc:Translate Key=MusicNotes}" IsVisible="{Binding HasSelection}" Command="{Binding EditMusicNotesCommand}" />
+        </HorizontalStackLayout>
+        <Border IsVisible="{Binding IsBusy}" BackgroundColor="{AppThemeBinding Light={StaticResource LightPanel}, Dark={StaticResource DarkPanel}}" StrokeShape="RoundRectangle 8" Padding="10,6">
+          <Grid ColumnDefinitions="*,100,Auto" ColumnSpacing="10">
+            <Label Text="{Binding ScanStatus}" VerticalTextAlignment="Center" />
+            <ProgressBar Grid.Column="1" Progress="{Binding ScanProgress}" ProgressColor="{StaticResource Accent}" />
+            <Button Grid.Column="2" Text="{loc:Translate Key=Cancel}" Command="{Binding CancelScanCommand}" />
+          </Grid>
+        </Border>
+      </VerticalStackLayout>
+
+      <Grid Grid.Row="4" Margin="0,8,0,8">
+        <VerticalStackLayout IsVisible="{Binding IsEmptyLibrary}" HorizontalOptions="Center" VerticalOptions="Center" Spacing="14" WidthRequest="520">
+          <Border BackgroundColor="#174642" StrokeThickness="0" StrokeShape="RoundRectangle 48" WidthRequest="96" HeightRequest="96" HorizontalOptions="Center">
+            <Image Source="logo.png" WidthRequest="58" HeightRequest="50" />
+          </Border>
+          <Label Text="{loc:Translate Key=CreateArchive}" Style="{StaticResource Heading}" HorizontalTextAlignment="Center" />
+          <Label Text="{loc:Translate Key=EmptyDescription}" Style="{StaticResource Muted}" FontSize="17" HorizontalTextAlignment="Center" />
+          <Button Text="{loc:Translate Key=Browse}" ImageSource="icon_folder.png" ContentLayout="Left,10" Style="{StaticResource PrimaryButton}" WidthRequest="150" HorizontalOptions="Center" Command="{Binding AddSourceCommand}" />
+        </VerticalStackLayout>
+
+        <VerticalStackLayout IsVisible="{Binding IsGalleryEmpty}" HorizontalOptions="Center" VerticalOptions="Center" Spacing="10">
+          <Label Text="▧" FontSize="52" TextColor="{StaticResource SecondaryText}" HorizontalTextAlignment="Center" />
+          <Label Text="{loc:Translate Key=NoMedia}" Style="{StaticResource Muted}" FontSize="17" />
+        </VerticalStackLayout>
+
+        <CollectionView IsVisible="{Binding ShowGallery}" SizeChanged="OnGallerySizeChanged" ItemsSource="{Binding GalleryRows}" RemainingItemsThreshold="3" RemainingItemsThresholdReachedCommand="{Binding LoadMoreCommand}"
+                        SelectionMode="None" VerticalScrollBarVisibility="Default">
+          <CollectionView.ItemsLayout><LinearItemsLayout Orientation="Vertical" ItemSpacing="6" /></CollectionView.ItemsLayout>
+          <CollectionView.ItemTemplate>
+            <DataTemplate x:DataType="models:GalleryRowViewModel"><controls:GalleryRowView Row="{Binding}" /></DataTemplate>
+          </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <Grid IsVisible="{Binding IsMapSection}" RowDefinitions="*,Auto" ColumnDefinitions="2*,*" ColumnSpacing="14">
+          <controls:CoordinateMapView Items="{Binding MapPoints}" />
+          <CollectionView Grid.Column="1" ItemsSource="{Binding MapPoints}">
+            <CollectionView.ItemTemplate>
+              <DataTemplate x:DataType="models:MapPointViewModel">
+                <VerticalStackLayout Padding="0,4">
+                  <Button Text="{Binding FileName}" Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenMapItemCommand}" CommandParameter="{Binding}" />
+                  <Label Text="{Binding Coordinates}" Style="{StaticResource Muted}" />
+                </VerticalStackLayout>
+              </DataTemplate>
+            </CollectionView.ItemTemplate>
+          </CollectionView>
+          <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{loc:Translate Key=MapEmpty}" IsVisible="{Binding HasMapPoints, Converter={StaticResource InverseBoolConverter}}" Style="{StaticResource Muted}" HorizontalTextAlignment="Center" Margin="0,12" />
+        </Grid>
+
+        <ScrollView IsVisible="{Binding IsSettingsSection}">
+          <VerticalStackLayout Spacing="14" Padding="0,0,8,24">
+            <Label Text="{loc:Translate Key=Settings}" Style="{StaticResource SectionHeading}" />
+            <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightPanel}, Dark={StaticResource DarkPanel}}" StrokeShape="RoundRectangle 10" Padding="18">
+              <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="220,*" RowSpacing="16">
+                <Label Text="{loc:Translate Key=Language}" FontAttributes="Bold" VerticalTextAlignment="Center" /><Picker Grid.Column="1" ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding SelectedLanguage}" />
+                <Label Grid.Row="1" Text="{loc:Translate Key=Theme}" FontAttributes="Bold" VerticalTextAlignment="Center" /><Picker Grid.Row="1" Grid.Column="1" ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding SelectedTheme}" />
+                <Label Grid.Row="2" Text="{loc:Translate Key=AutomaticScanning}" FontAttributes="Bold" VerticalTextAlignment="Center" /><Switch Grid.Row="2" Grid.Column="1" IsToggled="{Binding AutomaticScanning}" OnColor="{StaticResource Accent}" HorizontalOptions="Start" />
+                <Label Grid.Row="3" Text="{loc:Translate Key=ResumePlayback}" FontAttributes="Bold" VerticalTextAlignment="Center" /><Switch Grid.Row="3" Grid.Column="1" IsToggled="{Binding ResumePlayback}" OnColor="{StaticResource Accent}" HorizontalOptions="Start" />
+              </Grid>
+            </Border>
+            <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightPanel}, Dark={StaticResource DarkPanel}}" StrokeShape="RoundRectangle 10" Padding="18">
+              <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="12">
+                <VerticalStackLayout><Label Text="{loc:Translate Key=StorageStats}" FontAttributes="Bold" /><Label Text="{Binding StatisticsText}" Style="{StaticResource Muted}" /></VerticalStackLayout>
+                <VerticalStackLayout Grid.Row="1"><Label Text="{loc:Translate Key=ThumbnailCache}" FontAttributes="Bold" /><Label Text="{Binding CacheSizeText}" Style="{StaticResource Muted}" /><Label Text="{Binding CacheLocation}" Style="{StaticResource Muted}" LineBreakMode="MiddleTruncation" /></VerticalStackLayout>
+                <Button Grid.Row="1" Grid.Column="1" Text="{loc:Translate Key=ClearCache}" Command="{Binding ClearCacheCommand}" />
+                <HorizontalStackLayout Grid.Row="2" Grid.ColumnSpan="2" Spacing="10"><Button Text="{loc:Translate Key=Backup}" Command="{Binding BackupDatabaseCommand}" /><Button Text="{loc:Translate Key=Restore}" Command="{Binding RestoreDatabaseCommand}" /><Button Text="{loc:Translate Key=ThumbnailQuality}" Command="{Binding SetThumbnailQualityCommand}" /></HorizontalStackLayout>
+              </Grid>
+            </Border>
+            <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightPanel}, Dark={StaticResource DarkPanel}}" StrokeShape="RoundRectangle 10" Padding="18">
+              <VerticalStackLayout Spacing="10">
+                <Grid ColumnDefinitions="*,Auto"><Label Text="{loc:Translate Key=Duplicates}" FontAttributes="Bold" FontSize="18" /><Button Grid.Column="1" Text="{loc:Translate Key=FindDuplicates}" Style="{StaticResource PrimaryButton}" Command="{Binding FindDuplicatesCommand}" /></Grid>
+                <Label Text="{Binding DuplicateStatus}" Style="{StaticResource Muted}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding DuplicateGroups}" Spacing="8">
+                  <BindableLayout.ItemTemplate><DataTemplate x:DataType="models:DuplicateGroupViewModel"><Border BackgroundColor="{AppThemeBinding Light={StaticResource LightCard}, Dark={StaticResource DarkCard}}" StrokeShape="RoundRectangle 8" Padding="10"><VerticalStackLayout><Label Text="{Binding Title}" FontAttributes="Bold" /><VerticalStackLayout BindableLayout.ItemsSource="{Binding Files}"><BindableLayout.ItemTemplate><DataTemplate x:DataType="models:DuplicateFileViewModel"><Label Text="{Binding Path}" Style="{StaticResource Muted}" LineBreakMode="MiddleTruncation" /></DataTemplate></BindableLayout.ItemTemplate></VerticalStackLayout></VerticalStackLayout></Border></DataTemplate></BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+              </VerticalStackLayout>
+            </Border>
+            <Label Text="Arşivim 1.0.0 · .NET 10 · Windows" Style="{StaticResource Muted}" />
+          </VerticalStackLayout>
+        </ScrollView>
+      </Grid>
+    </Grid>
+
+    <Border Grid.Row="1" Grid.Column="1" StrokeThickness="1" BackgroundColor="{AppThemeBinding Light={StaticResource LightSidebar}, Dark={StaticResource DarkSidebar}}" Padding="18,8">
+      <Grid ColumnDefinitions="2*,140,3*,170" ColumnSpacing="12">
+        <Grid ColumnDefinitions="60,*" ColumnSpacing="12">
+          <Border WidthRequest="58" HeightRequest="58" BackgroundColor="{AppThemeBinding Light={StaticResource LightCard}, Dark={StaticResource DarkCard}}" StrokeThickness="0" StrokeShape="RoundRectangle 7">
+            <Grid><Label Text="♫" FontSize="26" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" TextColor="{StaticResource SecondaryText}" /><Image Source="{Binding CurrentTrackArtwork}" Aspect="AspectFill" /></Grid>
+          </Border>
+          <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2"><Label Text="{Binding CurrentTrackTitle}" FontAttributes="Bold" LineBreakMode="TailTruncation" /><Label Text="{Binding CurrentTrackArtist}" Style="{StaticResource Muted}" FontSize="12" /></VerticalStackLayout>
+        </Grid>
+        <Grid Grid.Column="1" ColumnDefinitions="36,48,36" ColumnSpacing="6" HorizontalOptions="Center" VerticalOptions="Center">
+          <ImageButton Source="icon_prev.png" BackgroundColor="Transparent" Command="{Binding PreviousTrackCommand}" />
+          <ImageButton Grid.Column="1" Source="{Binding PlayPauseIcon}" BackgroundColor="{StaticResource Accent}" CornerRadius="27" Padding="14" Command="{Binding TogglePlayPauseCommand}" />
+          <ImageButton Grid.Column="2" Source="icon_next.png" BackgroundColor="Transparent" Command="{Binding NextTrackCommand}" />
+        </Grid>
+        <Grid Grid.Column="2" ColumnDefinitions="50,*,50" ColumnSpacing="10" VerticalOptions="Center">
+          <Label Text="{Binding PlayerPositionText}" FontSize="12" VerticalTextAlignment="Center" HorizontalTextAlignment="End" />
+          <Slider Grid.Column="1" Value="{Binding PlayerPositionSeconds}" Maximum="{Binding PlayerDurationSeconds}" DragCompleted="OnSeekCompleted" />
+          <Label Grid.Column="2" Text="{Binding PlayerDurationText}" FontSize="12" VerticalTextAlignment="Center" />
+        </Grid>
+        <Grid Grid.Column="3" ColumnDefinitions="36,36,32,*" ColumnSpacing="4" VerticalOptions="Center">
+          <Button Text="⤨" FontSize="18" BorderWidth="0" Padding="0" Command="{Binding ToggleShuffleCommand}" ToolTipProperties.Text="{loc:Translate Key=Shuffle}">
+            <Button.Triggers><DataTrigger TargetType="Button" Binding="{Binding IsShuffle}" Value="True"><Setter Property="TextColor" Value="{StaticResource Accent}" /></DataTrigger></Button.Triggers>
+          </Button>
+          <Button Grid.Column="1" Text="{Binding RepeatText}" FontSize="18" BorderWidth="0" Padding="0" Command="{Binding ToggleRepeatCommand}" ToolTipProperties.Text="{loc:Translate Key=Repeat}" />
+          <ImageButton Grid.Column="2" Source="icon_volume.png" BackgroundColor="Transparent" Padding="5" Command="{Binding ToggleMuteCommand}" />
+          <Slider Grid.Column="3" Minimum="0" Maximum="1" Value="{Binding Volume}" />
+        </Grid>
+      </Grid>
+    </Border>
+  </Grid>
+</ContentPage>

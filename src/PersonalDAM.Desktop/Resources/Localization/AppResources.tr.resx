@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>Arşivim</value></data>
+  <data name="Archive" xml:space="preserve"><value>Arşiv</value></data>
+  <data name="ArchiveOperationError" xml:space="preserve"><value>Arşiv işlemi tamamlanamadı. Ayrıntılar yerel günlüğe kaydedildi.</value></data>
+  <data name="Map" xml:space="preserve"><value>Harita</value></data>
+  <data name="Music" xml:space="preserve"><value>Müzik</value></data>
+  <data name="MusicTab" xml:space="preserve"><value>Müzikler</value></data>
+  <data name="PlayTrack" xml:space="preserve"><value>Parçayı oynat</value></data>
+  <data name="Folders" xml:space="preserve"><value>KLASÖRLER</value></data>
+  <data name="Settings" xml:space="preserve"><value>Ayarlar</value></data>
+  <data name="SearchArchive" xml:space="preserve"><value>Arşivde ara</value></data>
+  <data name="Browse" xml:space="preserve"><value>Gözat</value></data>
+  <data name="ScanArchive" xml:space="preserve"><value>Arşivi Tara</value></data>
+  <data name="All" xml:space="preserve"><value>Tümü</value></data>
+  <data name="Photos" xml:space="preserve"><value>Fotoğraflar</value></data>
+  <data name="Videos" xml:space="preserve"><value>Videolar</value></data>
+  <data name="CreateArchive" xml:space="preserve"><value>Arşivinizi oluşturun</value></data>
+  <data name="EmptyDescription" xml:space="preserve"><value>Fotoğraf, video ve müziklerinizi içeren bir klasör seçin.</value></data>
+  <data name="AddFolder" xml:space="preserve"><value>Klasör ekle</value></data>
+  <data name="Remove" xml:space="preserve"><value>Kaldır</value></data>
+  <data name="Rescan" xml:space="preserve"><value>Yeniden tara</value></data>
+  <data name="OpenFolder" xml:space="preserve"><value>İçeren klasörü aç</value></data>
+  <data name="Scanning" xml:space="preserve"><value>Arşiv taranıyor…</value></data>
+  <data name="Cancel" xml:space="preserve"><value>İptal</value></data>
+  <data name="NoMedia" xml:space="preserve"><value>Bu görünümle eşleşen medya yok.</value></data>
+  <data name="Filter" xml:space="preserve"><value>Filtrele</value></data>
+  <data name="Sort" xml:space="preserve"><value>Sırala</value></data>
+  <data name="Date" xml:space="preserve"><value>Tarih</value></data>
+  <data name="Name" xml:space="preserve"><value>Ad</value></data>
+  <data name="Size" xml:space="preserve"><value>Boyut</value></data>
+  <data name="Duration" xml:space="preserve"><value>Süre</value></data>
+  <data name="ThumbnailSize" xml:space="preserve"><value>Küçük resim boyutu</value></data>
+  <data name="Apply" xml:space="preserve"><value>Uygula</value></data>
+  <data name="Clear" xml:space="preserve"><value>Temizle</value></data>
+  <data name="Duplicates" xml:space="preserve"><value>Kopya tespiti</value></data>
+  <data name="FindDuplicates" xml:space="preserve"><value>Kopyaları bul</value></data>
+  <data name="NoDuplicates" xml:space="preserve"><value>Eşleşen kopya grubu bulunamadı.</value></data>
+  <data name="Language" xml:space="preserve"><value>Dil</value></data>
+  <data name="Theme" xml:space="preserve"><value>Tema</value></data>
+  <data name="Dark" xml:space="preserve"><value>Koyu</value></data>
+  <data name="Light" xml:space="preserve"><value>Açık</value></data>
+  <data name="System" xml:space="preserve"><value>Sistem</value></data>
+  <data name="AutomaticScanning" xml:space="preserve"><value>Otomatik tarama</value></data>
+  <data name="ThumbnailCache" xml:space="preserve"><value>Küçük resim önbelleği</value></data>
+  <data name="ClearCache" xml:space="preserve"><value>Küçük resim önbelleğini temizle</value></data>
+  <data name="Backup" xml:space="preserve"><value>Veritabanını yedekle</value></data>
+  <data name="Restore" xml:space="preserve"><value>Veritabanını geri yükle</value></data>
+  <data name="Version" xml:space="preserve"><value>Uygulama sürümü</value></data>
+  <data name="StorageStats" xml:space="preserve"><value>Depolama istatistikleri</value></data>
+  <data name="MapEmpty" xml:space="preserve"><value>GPS koordinatı bulunan medya yok.</value></data>
+  <data name="MusicEmpty" xml:space="preserve"><value>Henüz dizine alınmış ses dosyası yok.</value></data>
+  <data name="ConfirmRemoveSource" xml:space="preserve"><value>Bu kaynak arşivden kaldırılsın mı? Aynı klasörü yeniden eklediğinizde dosyalar ve notlar tekrar görünür.</value></data>
+  <data name="Error" xml:space="preserve"><value>Hata</value></data>
+  <data name="Close" xml:space="preserve"><value>Kapat</value></data>
+  <data name="Save" xml:space="preserve"><value>Kaydet</value></data>
+  <data name="RestoreWarning" xml:space="preserve"><value>Bu yedek geri yüklensin mi? Mevcut katalog önce yedeklenecek ve ardından uygulamanın yeniden başlatılması gerekecek.</value></data>
+  <data name="Landscape" xml:space="preserve"><value>Yatay</value></data>
+  <data name="Portrait" xml:space="preserve"><value>Dikey</value></data>
+  <data name="BackupOutsideSource" xml:space="preserve"><value>Medya kaynaklarının dışında bir klasör seçin.</value></data>
+  <data name="PlaybackFailed" xml:space="preserve"><value>Windows bu dosyayı oynatamadı. Dosya veya kodek kullanılamıyor olabilir.</value></data>
+  <data name="DateHelp" xml:space="preserve"><value>YYYY, YYYY-AA veya YYYY-AA-GG girin. Düzeltmeyi kaldırmak için boş bırakın.</value></data>
+  <data name="DuplicateName" xml:space="preserve"><value>Bu ad zaten kullanılıyor.</value></data>
+  <data name="Prompt" xml:space="preserve"><value>Üretim komutu</value></data>
+  <data name="NegativePrompt" xml:space="preserve"><value>Olumsuz komut</value></data>
+  <data name="Lyrics" xml:space="preserve"><value>Şarkı sözleri</value></data>
+  <data name="MusicModel" xml:space="preserve"><value>Müzik modeli</value></data>
+  <data name="Genre" xml:space="preserve"><value>Tür</value></data>
+  <data name="MusicVersion" xml:space="preserve"><value>Parça sürümü</value></data>
+  <data name="Published" xml:space="preserve"><value>Yayımlandı</value></data>
+  <data name="Description" xml:space="preserve"><value>Açıklama</value></data>
+  <data name="Tags" xml:space="preserve"><value>Etiketler</value></data>
+  <data name="Playlists" xml:space="preserve"><value>Çalma listeleri</value></data>
+  <data name="CreatePlaylist" xml:space="preserve"><value>Liste oluştur</value></data>
+  <data name="AddToPlaylist" xml:space="preserve"><value>Listeye ekle</value></data>
+  <data name="MusicNotes" xml:space="preserve"><value>Parça notları</value></data>
+  <data name="Locate" xml:space="preserve"><value>Klasörü bul</value></data>
+  <data name="RemoveSelection" xml:space="preserve"><value>Seçilenleri kaldır</value></data>
+  <data name="StartDate" xml:space="preserve"><value>Başlangıç (YYYY-AA-GG)</value></data>
+  <data name="EndDate" xml:space="preserve"><value>Bitiş (YYYY-AA-GG)</value></data>
+  <data name="Camera" xml:space="preserve"><value>Kamera</value></data>
+  <data name="MinimumSize" xml:space="preserve"><value>En az MB</value></data>
+  <data name="MaximumMinutes" xml:space="preserve"><value>En çok dakika</value></data>
+  <data name="MinimumResolution" xml:space="preserve"><value>En az genişlik (px)</value></data>
+  <data name="Artist" xml:space="preserve"><value>Sanatçı</value></data>
+  <data name="MusicAlbum" xml:space="preserve"><value>Müzik albümü</value></data>
+  <data name="ThumbnailQuality" xml:space="preserve"><value>Küçük resim kalitesi</value></data>
+  <data name="ResumePlayback" xml:space="preserve"><value>Oynatmayı sürdür</value></data>
+  <data name="Shuffle" xml:space="preserve"><value>Karıştır</value></data>
+  <data name="Repeat" xml:space="preserve"><value>Yinele</value></data>
+  <data name="Previous" xml:space="preserve"><value>Önceki</value></data>
+  <data name="Next" xml:space="preserve"><value>Sonraki</value></data>
+  <data name="Fullscreen" xml:space="preserve"><value>Tam ekran</value></data>
+  <data name="Slideshow" xml:space="preserve"><value>Slayt gösterisi</value></data>
+  <data name="Metadata" xml:space="preserve"><value>Meta veri</value></data>
+  <data name="PlaybackSpeed" xml:space="preserve"><value>Hız</value></data>
+  <data name="TagHelp" xml:space="preserve"><value>Etiketleri virgülle ayırın.</value></data>
+  <data name="Fit" xml:space="preserve"><value>Sığdır</value></data>
+  <data name="ActualSize" xml:space="preserve"><value>Özgün boyut</value></data>
+  <data name="InvalidDateRange" xml:space="preserve"><value>YYYY-AA-GG biçiminde geçerli bir tarih aralığı girin.</value></data>
+</root>

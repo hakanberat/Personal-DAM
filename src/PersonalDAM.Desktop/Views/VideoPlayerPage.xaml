@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage x:Class="PersonalDAM.Desktop.Views.VideoPlayerPage" xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:controls="clr-namespace:PersonalDAM.Desktop.Controls" xmlns:viewModels="clr-namespace:PersonalDAM.Desktop.ViewModels" xmlns:loc="clr-namespace:PersonalDAM.Desktop.Localization" x:DataType="viewModels:VideoPlayerViewModel" BackgroundColor="#07090B" Padding="0">
+  <Grid RowDefinitions="58,*,68">
+    <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" Padding="10,6" BackgroundColor="#101318" ColumnSpacing="6">
+      <Button Text="←" Clicked="OnClose" />
+      <Button Grid.Column="1" Text="‹" Command="{Binding PreviousCommand}" />
+      <Button Grid.Column="2" Text="›" Command="{Binding NextCommand}" />
+      <VerticalStackLayout Grid.Column="3" Margin="14,0" VerticalOptions="Center"><Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="MiddleTruncation" /><Label Text="{Binding Details}" Style="{StaticResource Muted}" FontSize="11" /></VerticalStackLayout>
+      <Button Grid.Column="4" Text="{loc:Translate Key=OpenFolder}" Command="{Binding OpenFolderCommand}" />
+    </Grid>
+    <controls:NativeVideoView Grid.Row="1" />
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto,180" Padding="16,8" BackgroundColor="#101318" ColumnSpacing="10">
+      <HorizontalStackLayout Spacing="8"><Button Text="−10 sn" Command="{Binding RewindCommand}" /><Button Text="+10 sn" Command="{Binding ForwardCommand}" /></HorizontalStackLayout>
+      <Label Grid.Column="1" Text="{loc:Translate Key=PlaybackSpeed}" VerticalTextAlignment="Center" />
+      <Label Grid.Column="2" Text="{Binding PlaybackSpeed, StringFormat='{0:0.##}×'}" VerticalTextAlignment="Center" />
+      <Slider Grid.Column="3" Minimum="0.25" Maximum="2" Value="{Binding PlaybackSpeed}" />
+    </Grid>
+  </Grid>
+</ContentPage>

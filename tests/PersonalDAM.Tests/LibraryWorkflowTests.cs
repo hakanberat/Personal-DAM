@@ -6,7 +6,7 @@ namespace PersonalDAM.Tests;
 public sealed class LibraryWorkflowTests
 {
     [Fact]
-    public async Task TimelineSortAndFolderBrowsePreserveIndependentDates()
+    public async Task DateSearchAndFolderBrowsePreserveIndependentDates()
     {
         await using var environment = await TestEnvironment.CreateAsync();
         var march = Directory.CreateDirectory(Path.Combine(environment.SourceRoot, "2020", "03")).FullName;
@@ -22,13 +22,15 @@ public sealed class LibraryWorkflowTests
         await environment.Catalog.UpdateDateOverrideAsync(id, new PartialMediaDate(null, 2024, 8, DatePrecision.Month, "user"));
         await File.WriteAllBytesAsync(file, [1, 2]);
         await environment.Scanner.ScanSourceAsync(source.Id);
-        var timeline = Assert.Single(await environment.Catalog.QueryAssetsAsync(new MediaQuery(Year: 2024, Month: 8,
+        var datedAsset = Assert.Single(await environment.Catalog.QueryAssetsAsync(new MediaQuery(SearchText: "2024",
             FromUtc: new DateTimeOffset(2024, 8, 1, 0, 0, 0, TimeSpan.Zero),
             ToUtc: new DateTimeOffset(2024, 9, 1, 0, 0, 0, TimeSpan.Zero))));
-        Assert.Empty(await environment.Catalog.QueryAssetsAsync(new MediaQuery(Year: 2020, Month: 3)));
-        Assert.Equal(id, timeline.Id);
-        Assert.Equal(DatePrecision.Month, timeline.EffectiveDatePrecision);
-        Assert.Null(timeline.UserDateOverrideUtc);
+        Assert.Empty(await environment.Catalog.QueryAssetsAsync(new MediaQuery(
+            FromUtc: new DateTimeOffset(2020, 3, 1, 0, 0, 0, TimeSpan.Zero),
+            ToUtc: new DateTimeOffset(2020, 4, 1, 0, 0, 0, TimeSpan.Zero))));
+        Assert.Equal(id, datedAsset.Id);
+        Assert.Equal(DatePrecision.Month, datedAsset.EffectiveDatePrecision);
+        Assert.Null(datedAsset.UserDateOverrideUtc);
         Assert.Equal(id, Assert.Single(await environment.Catalog.QueryAssetsAsync(new MediaQuery(FolderPath: march))).Id);
     }
 

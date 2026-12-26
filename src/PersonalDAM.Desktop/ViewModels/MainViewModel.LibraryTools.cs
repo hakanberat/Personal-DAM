@@ -17,7 +17,6 @@ public sealed partial class MainViewModel
         LogLevel.Error, new EventId(1100, "LibraryOperationFailed"), "Library operation {Operation} failed");
     private long? _playlistId;
     private bool _changingTrack;
-    private TimeSpan _pausedMusicPosition;
     public string[] OrientationOptions { get; } = [AppResources.Get("All"), AppResources.Get("Landscape"), AppResources.Get("Portrait")];
     public string CacheLocation => _thumbnailService.CacheRoot;
     private void WatcherLibraryChanged(object? sender, EventArgs e) => DispatchToPage(async () =>
@@ -100,6 +99,7 @@ public sealed partial class MainViewModel
             var path = await _folderPicker.PickFolderAsync();
             if (path is null) return;
             await _catalog.RelocateSourceAsync(source.Id, path);
+            await _watcher.RefreshAsync();
             await ScanSourceInternalAsync(source.Id);
         }
         catch (Exception ex) { await _interaction.ShowErrorAsync(ex.Message); }
@@ -200,22 +200,32 @@ public sealed partial class MainViewModel
 
     private void PlaybackEnded(object? sender, EventArgs e)
     {
+        var endedPath = _playback.CurrentPath;
         DispatchToPage(async () =>
         {
-            if (_changingTrack || _currentTrack is not { } track || _playback.CurrentPath != track.FilePath) return;
-            try
+            if (_currentTrack is not { } track || endedPath != track.FilePath || _playback.CurrentPath != endedPath) return;
+            await ChangeTrackAsync(async token =>
             {
                 if (_playback.RepeatMode == RepeatMode.One) { _playback.Seek(TimeSpan.Zero); _playback.ResumePlayback(); }
-                else if (_playback.RepeatMode == RepeatMode.All || _audioQueue.FindIndex(x => x.Id == track.Id) < _audioQueue.Count - 1)
-                    await MoveTrackAsync(1);
-                else _playback.StopPlayback();
-            }
-            catch (Exception ex) { await _interaction.ShowErrorAsync(ex.Message); }
+                else await MoveTrackCoreAsync(1, _playback.RepeatMode == RepeatMode.All, token);
+            });
         });
     }
 
-    private void PlaybackFailed(object? sender, EventArgs e) => DispatchToPage(async () =>
-        await _interaction.ShowErrorAsync(AppResources.Get("PlaybackFailed")));
+    private void PlaybackFailed(object? sender, EventArgs e)
+    {
+        var failedPath = _playback.CurrentPath;
+        DispatchToPage(async () =>
+        {
+            if (_currentTrack is not { } track || failedPath != track.FilePath || _playback.CurrentPath != failedPath) return;
+            await ChangeTrackAsync(async token =>
+            {
+                _failedTracks.Add(track.Id);
+                await MoveTrackCoreAsync(1, _playback.RepeatMode == RepeatMode.All, token);
+                if (_playback.CurrentPath is null) await _interaction.ShowErrorAsync(AppResources.Get("PlaybackFailed"));
+            });
+        });
+    }
 
     private static long? ParsePositive(string? value, long multiplier, int limit = int.MaxValue) =>
         int.TryParse(value, out var amount) && amount > 0 && amount <= limit ? amount * multiplier : null;

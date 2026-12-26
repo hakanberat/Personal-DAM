@@ -21,7 +21,6 @@
   <data name="Videos" xml:space="preserve"><value>Videos</value></data>
   <data name="CreateArchive" xml:space="preserve"><value>Create your archive</value></data>
   <data name="EmptyDescription" xml:space="preserve"><value>Select a folder containing your photos, videos and music.</value></data>
-  <data name="AddFolder" xml:space="preserve"><value>Add folder</value></data>
   <data name="Remove" xml:space="preserve"><value>Remove</value></data>
   <data name="Rescan" xml:space="preserve"><value>Rescan</value></data>
   <data name="OpenFolder" xml:space="preserve"><value>Open containing folder</value></data>
@@ -50,10 +49,8 @@
   <data name="ClearCache" xml:space="preserve"><value>Clear thumbnail cache</value></data>
   <data name="Backup" xml:space="preserve"><value>Back up database</value></data>
   <data name="Restore" xml:space="preserve"><value>Restore database</value></data>
-  <data name="Version" xml:space="preserve"><value>Application version</value></data>
   <data name="StorageStats" xml:space="preserve"><value>Storage statistics</value></data>
   <data name="MapEmpty" xml:space="preserve"><value>No media with GPS coordinates is available.</value></data>
-  <data name="MusicEmpty" xml:space="preserve"><value>No audio files are indexed yet.</value></data>
   <data name="ConfirmRemoveSource" xml:space="preserve"><value>Remove this source from the library? Files and annotations will be available when you add the same folder again.</value></data>
   <data name="Error" xml:space="preserve"><value>Error</value></data>
   <data name="Close" xml:space="preserve"><value>Close</value></data>

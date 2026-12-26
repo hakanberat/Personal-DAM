@@ -4,18 +4,20 @@ Arşivim is an offline-first digital asset manager for Windows. It indexes photo
 
 ## Features
 
-- Browse your archive by timeline or folder, including nested folders. Search, sort, and filter by media type.
-- View photos and videos, and play indexed music with artwork, metadata, and playlists.
-- Find duplicates, browse geotagged media, and back up or restore the local catalog.
-- Use the interface in English or Turkish.
+- Index multiple folders and browse their original hierarchy, including nested folders. Search, sort, and filter by media type and date.
+- View photos and videos and play music with artwork, metadata, and playlists. Music playback continues across gallery pages.
+- Find duplicates, browse geotagged media on an offline map, and back up or restore the catalog.
+- Use the interface in English or Turkish with light and dark themes.
 
-Arşivim uses C#, .NET 10, .NET MAUI, the Windows App SDK, and SQLite with Entity Framework Core.
+## Architecture
+
+The Windows app uses C#, .NET 10, .NET MAUI, and the Windows App SDK. `PersonalDAM.Desktop` contains the UI and view models. `PersonalDAM.Core` defines catalog and playback rules. `PersonalDAM.Infrastructure` handles SQLite through Entity Framework Core, scanning, thumbnails, and native media access.
 
 ## Install on Windows
 
-Run `Arsivim-Setup-1.0.0-x64.exe` on Windows 10 version 1809 or later, or Windows 11, on an x64 system. Choose English or Turkish and follow the setup wizard. The installer includes .NET and the Windows App SDK and installs offline for the current user. Open **Arşivim** from the Start menu. Setup also offers an optional desktop shortcut.
+Use Windows 10 version 1809 or later, or Windows 11, on an x64 system. Download and run the [Arşivim 1.0.0 installer](https://github.com/hakanberat/Personal-DAM/releases/download/v1.0.0/Arsivim-Setup-1.0.0-x64.exe). Choose English or Turkish and follow the setup wizard. The installer includes .NET and the Windows App SDK and installs offline for the current user. Open **Arşivim** from the Start menu. Setup also offers an optional desktop shortcut.
 
-Run a newer installer over the existing installation to upgrade. Use Windows **Settings → Apps** to uninstall. Your catalog, settings, and playlists are retained under `%LOCALAPPDATA%\PersonalDAM`. Original media remains in the folders you selected.
+Run a newer installer over the existing installation to upgrade. Use Windows **Settings → Apps** to uninstall. The SQLite catalog, settings, and playlists are stored in `%LOCALAPPDATA%\PersonalDAM\Database\PersonalDAM.db` and are retained during upgrades and uninstallation. Thumbnails are cached under `%LOCALAPPDATA%\PersonalDAM\Cache`. Original media remains in the folders you selected.
 
 ## Build from source
 
@@ -23,8 +25,9 @@ Use the .NET 10 SDK specified in `global.json` on Windows. The installer require
 
 ```powershell
 dotnet workload restore PersonalDAM.slnx
-dotnet restore PersonalDAM.slnx -p:Configuration=Release
+dotnet restore PersonalDAM.slnx --configfile NuGet.Config -p:Configuration=Debug
 dotnet build PersonalDAM.slnx -c Debug --no-restore
+dotnet restore PersonalDAM.slnx --configfile NuGet.Config -p:Configuration=Release
 dotnet build PersonalDAM.slnx -c Release --no-restore
 dotnet test tests/PersonalDAM.Tests -c Release --no-build
 dotnet publish src/PersonalDAM.Desktop/PersonalDAM.Desktop.csproj -c Release -r win-x64 --self-contained -o publish/1.0.0/win-x64

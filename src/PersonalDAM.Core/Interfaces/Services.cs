@@ -13,6 +13,7 @@ public interface IMediaCatalog
     Task RemoveSourceAsync(long sourceId, CancellationToken cancellationToken = default);
     Task RelocateSourceAsync(long sourceId, string rootPath, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<MediaAsset>> QueryAssetsAsync(MediaQuery query, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<long>> QueryAudioQueueAsync(MediaQuery query, CancellationToken cancellationToken = default);
     Task<MediaAsset?> FindAssetAsync(long assetId, CancellationToken cancellationToken = default);
     Task SetThumbnailPathAsync(long assetId, string? thumbnailPath, CancellationToken cancellationToken = default);
     Task UpdateDescriptionAsync(IReadOnlyCollection<long> assetIds, string? description, CancellationToken cancellationToken = default);
@@ -57,14 +58,12 @@ public interface IMediaPlaybackService : IAsyncDisposable
     event EventHandler? PlaybackEnded;
     event EventHandler? PlaybackFailed;
     bool IsPlaying { get; }
-    bool IsMuted { get; }
     double Volume { get; set; }
     double PlaybackRate { get; set; }
     TimeSpan Position { get; }
     TimeSpan Duration { get; }
     string? CurrentPath { get; }
     RepeatMode RepeatMode { get; set; }
-    bool Shuffle { get; set; }
     Task PlayAsync(string path, TimeSpan? startPosition = null, CancellationToken cancellationToken = default);
     void Pause();
     void ResumePlayback();
@@ -87,9 +86,10 @@ public interface IBackupService
 
 public interface IDuplicateDetectionService { Task<IReadOnlyList<DuplicateGroup>> FindDuplicatesAsync(IProgress<double>? progress = null, CancellationToken cancellationToken = default); }
 
-public interface IMediaWatcherService : IDisposable
+public interface IMediaWatcherService : IAsyncDisposable
 {
     event EventHandler? LibraryChanged;
     Task StartAsync(CancellationToken cancellationToken = default);
-    void StopWatching();
+    Task RefreshAsync();
+    Task StopAsync();
 }

@@ -56,7 +56,12 @@ internal sealed class TestEnvironment : IAsyncDisposable
     {
         if (_provider is null) return;
         await _provider.DisposeAsync();
-        SqliteConnection.ClearAllPools();
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = Path.Combine(Root, "PersonalDAM", "Database", "PersonalDAM.db"),
+            ForeignKeys = true
+        }.ConnectionString);
+        SqliteConnection.ClearPool(connection);
         _provider = null;
     }
 

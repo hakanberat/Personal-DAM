@@ -82,7 +82,7 @@ public sealed class WindowsMediaTests(ITestOutputHelper output)
         var repeat = await environment.Scanner.ScanSourceAsync(source.Id);
         var incremental = time.ElapsedMilliseconds;
         time.Restart();
-        var page = await environment.Catalog.QueryAssetsAsync(new MediaQuery(Year: 2024, Month: 3, Take: 120));
+        var page = await environment.Catalog.QueryAssetsAsync(new MediaQuery(FolderPath: year, Take: 120));
         process.Refresh();
         output.WriteLine($"Files={count}; initialScanMs={first}; incrementalScanMs={incremental}; pageMs={time.ElapsedMilliseconds}; workingSetDeltaBytes={process.WorkingSet64 - initial}");
         Assert.Equal(count, scan.Added);

@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using PersonalDAM.Core.Entities;
 using PersonalDAM.Core.Enums;
 using PersonalDAM.Core.Interfaces;
 using PersonalDAM.Core.Models;
@@ -31,7 +30,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly ILogger<MainViewModel> _logger;
     private readonly LatestGalleryRequest _galleryRequest = new();
     private readonly List<MediaCardViewModel> _loadedCards = [];
-    private readonly List<MediaCardViewModel> _audioQueue = [];
+    private MusicPlaybackOrder? _audioQueue;
+    private MediaQuery? _galleryQuery;
+    private readonly HashSet<long> _failedTracks = [];
+    private readonly CancellationTokenSource _playbackLifetime = new();
+    private Task _automaticScanUpdate = Task.CompletedTask;
     private readonly Dictionary<string, bool> _folderExpansion = new(StringComparer.OrdinalIgnoreCase);
     private CancellationTokenSource? _scanCancellation;
     private CancellationTokenSource? _searchCancellation;
@@ -40,6 +43,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private bool _initialized;
     private bool _disposed;
     private bool _removingSource;
+    private bool _restoringDatabase;
     private int _sourceRefresh;
     private bool _loadingPage;
     private bool _settingUp;
@@ -147,7 +151,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool IsMapSection => CurrentSection == MainSection.Map;
     public bool IsSettingsSection => CurrentSection == MainSection.Settings;
     public bool HasMapPoints => MapPoints.Count > 0;
-    public bool HasDuplicates => DuplicateGroups.Count > 0;
     public bool HasSelection => SelectedCount > 0;
     public string PlayPauseIcon => IsPlaying ? "icon_pause.png" : "icon_play.png";
     public string SelectionText => $"{SelectedCount} seçili";
@@ -209,15 +212,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (!await _interaction.ConfirmAsync(AppResources.Get("Remove"), AppResources.Get("ConfirmRemoveSource"), AppResources.Get("Remove"), AppResources.Get("Cancel"))) return;
         _removingSource = true;
         _sourceRefresh++;
-        _watcher.StopWatching();
         _scanCancellation?.Cancel();
         ResetGallery();
         try
         {
             await _catalog.RemoveSourceAsync(source.Id);
+            await _watcher.RefreshAsync();
             if (_selectedFolder?.SourceId == source.Id) _selectedFolder = null;
             if (FilterSource?.Id == source.Id) FilterSource = null;
-            _audioQueue.RemoveAll(card => card.Asset.MediaSourceId == source.Id);
             await RefreshSourcesAsync();
             if (!HasSources)
             {
@@ -232,7 +234,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         finally
         {
             _removingSource = false;
-            if (AutomaticScanning && !_disposed) await _watcher.StartAsync();
             NotifyState();
         }
     }
@@ -276,7 +277,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             await RefreshSourcesAsync();
             await LoadAssetsAsync(true);
             await LoadStatisticsAsync();
-            if (AutomaticScanning) await _watcher.StartAsync();
+            await _watcher.RefreshAsync();
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { await ReportLibraryErrorAsync("ScanArchive", ex); }
@@ -414,11 +415,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             var progress = new Progress<double>(value => DuplicateStatus = $"{AppResources.Get("FindDuplicates")} %{value:P0}");
             var groups = await _duplicates.FindDuplicatesAsync(progress);
             foreach (var group in groups)
-                DuplicateGroups.Add(new DuplicateGroupViewModel($"{group.Files.Count} dosya · {FormatBytes(group.FileSize)}", group.Files.Select(x => new DuplicateFileViewModel(x.MediaAssetId, x.FilePath, FormatBytes(x.FileSize))).ToArray()));
+                DuplicateGroups.Add(new DuplicateGroupViewModel($"{group.Files.Count} dosya · {FormatBytes(group.FileSize)}", group.Files.Select(x => x.FilePath).ToArray()));
             DuplicateStatus = groups.Count == 0 ? AppResources.Get("NoDuplicates") : $"{groups.Count} grup";
         }
         catch (Exception ex) { await _interaction.ShowErrorAsync(ex.Message); }
-        finally { IsBusy = false; OnPropertyChanged(nameof(HasDuplicates)); }
+        finally { IsBusy = false; }
     }
 
     [RelayCommand]
@@ -449,39 +450,56 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         var file = await _interaction.PickDatabaseFileAsync();
         if (file is null || !await _interaction.ConfirmAsync(AppResources.Get("Restore"), AppResources.Get("RestoreWarning"), AppResources.Get("Restore"), AppResources.Get("Cancel"))) return;
-        if (IsBusy) return;
-        _watcher.StopWatching();
-        ResetGallery();
-        try { await _backup.RestoreBackupAsync(file); await RefreshSourcesAsync(); await LoadAssetsAsync(true); await LoadStatisticsAsync(); }
+        if (IsBusy || _changingTrack) return;
+        _restoringDatabase = IsBusy = true;
+        try
+        {
+            await _watcher.StopAsync();
+            ResetGallery();
+            await _backup.RestoreBackupAsync(file);
+            _playback.StopPlayback();
+            _audioQueue = null;
+            _currentTrack = null;
+            CurrentTrackTitle = "—";
+            CurrentTrackArtist = AppResources.Get("Music");
+            CurrentTrackArtwork = null;
+            await RefreshSourcesAsync();
+            await LoadAssetsAsync(true);
+            await LoadStatisticsAsync();
+        }
         catch (Exception ex) { await _interaction.ShowErrorAsync(ex.Message); }
-        finally { if (AutomaticScanning) await _watcher.StartAsync(); }
+        finally
+        {
+            _restoringDatabase = IsBusy = false;
+            if (AutomaticScanning && !_disposed) await _watcher.StartAsync();
+        }
     }
 
     [RelayCommand]
-    private async Task TogglePlayPauseAsync()
+    private Task TogglePlayPauseAsync() => ChangeTrackAsync(async token =>
     {
         if (_playback.CurrentPath is null)
         {
-            if (_audioQueue.Count == 0) await LoadAudioQueueAsync();
-            if (_currentTrack is not null) await PlayTrackAsync(_currentTrack, _pausedMusicPosition);
-            else if (_audioQueue.Count > 0) await PlayTrackAsync(_audioQueue[0]);
+            _audioQueue ??= await CreateAudioQueueAsync(null, token);
+            if (_currentTrack is not { } track || !await TryPlayTrackAsync(track.Id, token))
+                await MoveTrackCoreAsync(1, wrap: true, token);
         }
         else if (_playback.IsPlaying) _playback.Pause();
         else _playback.ResumePlayback();
         UpdatePlayerState();
-    }
+    }, resetFailures: true);
 
     [RelayCommand]
-    private async Task PreviousTrackAsync() => await MoveTrackAsync(-1);
+    private Task PreviousTrackAsync() => ChangeTrackAsync(token => MoveTrackCoreAsync(-1, wrap: true, token), resetFailures: true);
 
     [RelayCommand]
-    private async Task NextTrackAsync() => await MoveTrackAsync(1);
+    private Task NextTrackAsync() => ChangeTrackAsync(token => MoveTrackCoreAsync(1, wrap: true, token), resetFailures: true);
 
     [RelayCommand]
     private void ToggleShuffle()
     {
         IsShuffle = !IsShuffle;
-        _playback.Shuffle = IsShuffle;
+        _audioQueue?.SetShuffle(IsShuffle);
     }
 
     [RelayCommand]
@@ -504,22 +522,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var token = reset ? _galleryRequest.Replace() : _galleryRequest.Token;
         try
         {
-            var sortKey = SelectedSort == AppResources.Get("Name") ? "name" : SelectedSort == AppResources.Get("Size") ? "size" : SelectedSort == AppResources.Get("Duration") ? "duration" : "date";
-            var query = new MediaQuery(SearchText, IsMusicSection ? MediaType.Audio : SelectedMediaType,
-                SourceId: _selectedFolder?.SourceId ?? FilterSource?.Id,
-                SortBy: _playlistId is not null ? "playlist" : sortKey, Descending: sortKey != "name",
-                Skip: _loadedCards.Count, Take: PageSize, FolderPath: _selectedFolder?.Path,
-                MinimumFileSize: ParsePositive(MinimumSize, 1048576), MaximumDurationMilliseconds: ParsePositive(MaximumMinutes, 60000),
-                MinimumWidth: (int?)ParsePositive(MinimumResolution, 1, 100000), Camera: FilterCamera,
-                Orientation: SelectedOrientation == OrientationOptions[1] ? "landscape" : SelectedOrientation == OrientationOptions[2] ? "portrait" : null,
-                FromUtc: ParseDate(FromDate), ToUtc: ParseDate(ToDate)?.AddDays(1).AddTicks(-1), PlaylistId: _playlistId,
-                Artist: string.IsNullOrWhiteSpace(FilterArtist) ? null : FilterArtist, MusicAlbum: string.IsNullOrWhiteSpace(FilterMusicAlbum) ? null : FilterMusicAlbum);
-            var assets = await Task.Run(() => _catalog.QueryAssetsAsync(query, token), token);
+            var query = _galleryQuery ?? CreateGalleryQuery();
+            var page = query with { Skip = _loadedCards.Count, Take = PageSize };
+            var assets = await Task.Run(() => _catalog.QueryAssetsAsync(page, token), token);
             if (!_galleryRequest.IsCurrent(token)) return;
+            _galleryQuery = query;
             var newCards = assets.Select(asset => MakeCard(asset, token)).ToArray();
             _hasNextPage = newCards.Length == PageSize;
             _loadedCards.AddRange(newCards);
-            if (IsMusicSection || _currentTrack is { } track && _loadedCards.Any(card => card.Id == track.Id)) UpdateAudioQueue();
             RebuildGalleryRows(reset);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
@@ -531,9 +541,24 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         finally { if (_galleryRequest.IsCurrent(token)) { _loadingPage = false; NotifyState(); } }
     }
 
+    private MediaQuery CreateGalleryQuery()
+    {
+        var sortKey = SelectedSort == AppResources.Get("Name") ? "name" : SelectedSort == AppResources.Get("Size") ? "size" : SelectedSort == AppResources.Get("Duration") ? "duration" : "date";
+        return new MediaQuery(SearchText, IsMusicSection ? MediaType.Audio : SelectedMediaType,
+            SourceId: _selectedFolder?.SourceId ?? FilterSource?.Id,
+            SortBy: _playlistId is not null ? "playlist" : sortKey, Descending: sortKey != "name",
+            FolderPath: _selectedFolder?.Path,
+            MinimumFileSize: ParsePositive(MinimumSize, 1048576), MaximumDurationMilliseconds: ParsePositive(MaximumMinutes, 60000),
+            MinimumWidth: (int?)ParsePositive(MinimumResolution, 1, 100000), Camera: FilterCamera,
+            Orientation: SelectedOrientation == OrientationOptions[1] ? "landscape" : SelectedOrientation == OrientationOptions[2] ? "portrait" : null,
+            FromUtc: ParseDate(FromDate), ToUtc: ParseDate(ToDate)?.AddDays(1).AddTicks(-1), PlaylistId: _playlistId,
+            Artist: string.IsNullOrWhiteSpace(FilterArtist) ? null : FilterArtist, MusicAlbum: string.IsNullOrWhiteSpace(FilterMusicAlbum) ? null : FilterMusicAlbum);
+    }
+
     private void ResetGallery()
     {
         _galleryRequest.Cancel();
+        _galleryQuery = null;
         _loadingPage = false;
         _hasNextPage = false;
         _loadedCards.Clear();
@@ -577,64 +602,105 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             if (card.IsAudio)
             {
-                if (_loadedCards.Contains(card)) UpdateAudioQueue();
-                await PlayTrackAsync(card);
+                if (!_loadedCards.Contains(card)) return;
+                await ChangeTrackAsync(async token =>
+                {
+                    var queue = await CreateAudioQueueAsync(card.Id, token);
+                    if (queue is not null && await TryPlayTrackAsync(card.Id, token))
+                    {
+                        queue.SetShuffle(IsShuffle);
+                        _audioQueue = queue;
+                    }
+                    else
+                        await _interaction.ShowErrorAsync(AppResources.Get("PlaybackFailed"));
+                }, resetFailures: true);
             }
             else
             {
                 if (card.IsVideo && _currentTrack is { } track && _playback.CurrentPath == track.FilePath)
-                {
-                    _pausedMusicPosition = _playback.Position;
                     _playback.Pause();
-                }
                 await _interaction.ShowMediaAsync(card.Asset);
             }
         }
         catch (Exception ex) { await _interaction.ShowErrorAsync(ex.Message); }
     }
 
-    private async Task PlayTrackAsync(MediaCardViewModel card, TimeSpan? position = null)
+    private async Task ChangeTrackAsync(Func<CancellationToken, Task> change, bool resetFailures = false)
     {
+        if (_disposed || _changingTrack || _restoringDatabase) return;
+        var token = _playbackLifetime.Token;
         _changingTrack = true;
         try
         {
-            _playback.PlaybackRate = 1;
-            await _playback.PlayAsync(card.FilePath, startPosition: position);
-            _currentTrack = card;
-            CurrentTrackTitle = card.DisplayTitle;
-            CurrentTrackArtist = card.Asset.MusicDetails?.Artist ?? AppResources.Get("Music");
-            CurrentTrackArtwork = card.ThumbnailPath;
-            if (card.LoadThumbnail is { } load)
-            {
-                await load();
-                if (!_disposed && ReferenceEquals(_currentTrack, card)) CurrentTrackArtwork = card.ThumbnailPath;
-            }
-            UpdatePlayerState();
+            if (resetFailures) _failedTracks.Clear();
+            await change(token);
         }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex) { await ReportLibraryErrorAsync("MusicPlayback", ex); }
         finally { _changingTrack = false; }
     }
 
-    private async Task MoveTrackAsync(int direction)
+    private async Task<bool> TryPlayTrackAsync(long id, CancellationToken token)
     {
-        if (_audioQueue.Count == 0) await LoadAudioQueueAsync();
-        if (_audioQueue.Count == 0) return;
-        var index = _currentTrack is null ? 0 : _audioQueue.FindIndex(x => x.Id == _currentTrack.Id);
-        if (IsShuffle) index = Random.Shared.Next(_audioQueue.Count);
-        else index = (index + direction + _audioQueue.Count) % _audioQueue.Count;
-        await PlayTrackAsync(_audioQueue[index]);
+        var asset = await Task.Run(async () =>
+        {
+            var candidate = await _catalog.FindAssetAsync(id, token);
+            return candidate is { MediaType: MediaType.Audio } && File.Exists(candidate.FilePath) ? candidate : null;
+        }, token);
+        token.ThrowIfCancellationRequested();
+        if (asset is null) return false;
+        try
+        {
+            _playback.PlaybackRate = 1;
+            await _playback.PlayAsync(asset.FilePath, cancellationToken: token);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LogLibraryError("OpenMusicFile", ex);
+            return false;
+        }
+        var card = MakeCard(asset, token);
+        _currentTrack = card;
+        CurrentTrackTitle = card.DisplayTitle;
+        CurrentTrackArtist = asset.MusicDetails?.Artist ?? AppResources.Get("Music");
+        CurrentTrackArtwork = card.ThumbnailPath;
+        _ = LoadPlayerArtworkAsync(card);
+        UpdatePlayerState();
+        return true;
     }
 
-    private void UpdateAudioQueue()
+    private async Task LoadPlayerArtworkAsync(MediaCardViewModel card)
     {
-        _audioQueue.Clear();
-        _audioQueue.AddRange(_loadedCards.Where(card => card.IsAudio && !card.IsUnavailable));
+        if (card.LoadThumbnail is not { } load) return;
+        await load();
+        if (!_disposed && ReferenceEquals(_currentTrack, card)) CurrentTrackArtwork = card.ThumbnailPath;
     }
 
-    private async Task LoadAudioQueueAsync()
+    private async Task<MusicPlaybackOrder?> CreateAudioQueueAsync(long? selectedId, CancellationToken token)
     {
-        var assets = await _catalog.QueryAssetsAsync(new MediaQuery(MediaType: MediaType.Audio, SortBy: "name", Descending: false, Take: 2000));
-        _audioQueue.Clear();
-        _audioQueue.AddRange(assets.Where(asset => asset.Availability == MediaAvailability.Available).Select(asset => MakeCard(asset)));
+        var gallery = _galleryQuery;
+        var query = gallery is { MediaType: null or MediaType.Audio }
+            ? gallery : new MediaQuery(SortBy: "name", Descending: false);
+        var ids = await Task.Run(() => _catalog.QueryAudioQueueAsync(query, token), token);
+        token.ThrowIfCancellationRequested();
+        var queue = new MusicPlaybackOrder(ids);
+        if (queue.Count == 0 || (selectedId is { } id && !queue.Select(id))) return null;
+        queue.SetShuffle(IsShuffle);
+        return queue;
+    }
+
+    private async Task MoveTrackCoreAsync(int direction, bool wrap, CancellationToken token)
+    {
+        _audioQueue ??= await CreateAudioQueueAsync(null, token);
+        if (_audioQueue is not { } queue) return;
+        for (var attempt = 0; attempt < queue.Count; attempt++)
+        {
+            if (queue.Move(direction, wrap) is not { } id) break;
+            if (_failedTracks.Contains(id)) continue;
+            if (await TryPlayTrackAsync(id, token)) return;
+            _failedTracks.Add(id);
+        }
+        if (_playback.CurrentPath is not null) _playback.StopPlayback();
     }
 
     private async Task RefreshSourcesAsync()
@@ -704,7 +770,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             var assets = await _catalog.QueryAssetsAsync(new MediaQuery(Skip: skip, Take: 1000, HasCoordinates: true));
             foreach (var asset in assets.Where(x => x.Latitude is >= -90 and <= 90 && x.Longitude is >= -180 and <= 180))
-                MapPoints.Add(new MapPointViewModel(asset.Id, asset.FileName, asset.Latitude!.Value, asset.Longitude!.Value, asset.ThumbnailPath));
+                MapPoints.Add(new MapPointViewModel(asset.Id, asset.FileName, asset.Latitude!.Value, asset.Longitude!.Value));
             if (assets.Count < 1000 || skip >= 99_000) break;
             skip += assets.Count;
         }
@@ -728,11 +794,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (_disposed || _playerTimer is not null || _dispatcher is null) return;
         _playerTimer = _dispatcher.CreateTimer();
         _playerTimer.Interval = TimeSpan.FromMilliseconds(500);
-        _playerTimer.Tick += (_, _) => UpdatePlayerState();
+        _playerTimer.Tick += PlayerTimerTick;
         _playerTimer.Start();
     }
 
     private void PlaybackStateChanged(object? sender, EventArgs e) => DispatchToPage(UpdatePlayerState);
+    private void PlayerTimerTick(object? sender, EventArgs e) => UpdatePlayerState();
 
     private void UpdatePlayerState()
     {
@@ -792,8 +859,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     partial void OnAutomaticScanningChanged(bool value)
     {
         if (_settingUp) return;
-        _ = _settings.SetAsync("AutomaticScanning", value);
-        if (value) _ = _watcher.StartAsync(); else _watcher.StopWatching();
+        _automaticScanUpdate = ApplyAutomaticScanningAsync(_automaticScanUpdate, value);
+    }
+
+    private async Task ApplyAutomaticScanningAsync(Task previous, bool enabled)
+    {
+        await previous;
+        if (_disposed || AutomaticScanning != enabled) return;
+        try
+        {
+            if (!enabled) await _watcher.StopAsync();
+            else if (!_restoringDatabase) await _watcher.StartAsync();
+            if (!_disposed) await _settings.SetAsync("AutomaticScanning", enabled);
+        }
+        catch (Exception ex) { await ReportLibraryErrorAsync("AutomaticScanning", ex); }
     }
 
     partial void OnResumePlaybackChanged(bool value) { if (!_settingUp) _ = _settings.SetAsync("ResumePlayback", value); }
@@ -829,8 +908,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _playback.PlaybackEnded -= PlaybackEnded;
         _playback.PlaybackFailed -= PlaybackFailed;
         _watcher.LibraryChanged -= WatcherLibraryChanged;
-        _playerTimer?.Stop();
+        if (_playerTimer is not null)
+        {
+            _playerTimer.Stop();
+            _playerTimer.Tick -= PlayerTimerTick;
+        }
         _scanCancellation?.Cancel();
+        _playbackLifetime.Cancel();
+        _playbackLifetime.Dispose();
         _galleryRequest.Dispose();
         _searchCancellation?.Cancel(); _searchCancellation?.Dispose();
     }

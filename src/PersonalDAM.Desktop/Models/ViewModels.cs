@@ -18,17 +18,15 @@ public sealed partial class NavigationItem(MainSection section, string title, st
 
 public sealed partial class MediaCardViewModel : ObservableObject
 {
-    private readonly Func<MediaCardViewModel, Task> _open;
     private readonly Action<MediaCardViewModel> _selectionChanged;
 
     public MediaCardViewModel(MediaAsset asset, Func<MediaCardViewModel, Task> open,
         Action<MediaCardViewModel> selectionChanged)
     {
         Asset = asset;
-        _open = open;
         _selectionChanged = selectionChanged;
         ThumbnailPath = asset.ThumbnailPath;
-        OpenCommand = new AsyncRelayCommand(() => _open(this));
+        OpenCommand = new AsyncRelayCommand(() => open(this));
     }
 
     public MediaAsset Asset { get; }
@@ -78,9 +76,8 @@ public sealed partial class FolderItemViewModel : ObservableObject
     [ObservableProperty] public partial bool IsSelected { get; set; }
 }
 
-public sealed record DuplicateFileViewModel(long Id, string Path, string SizeText);
-public sealed record DuplicateGroupViewModel(string Title, IReadOnlyList<DuplicateFileViewModel> Files);
-public sealed record MapPointViewModel(long Id, string FileName, double Latitude, double Longitude, string? ThumbnailPath)
+public sealed record DuplicateGroupViewModel(string Title, IReadOnlyList<string> Files);
+public sealed record MapPointViewModel(long Id, string FileName, double Latitude, double Longitude)
 {
     public string Coordinates => FormattableString.Invariant($"{Latitude:0.######}, {Longitude:0.######}");
 }

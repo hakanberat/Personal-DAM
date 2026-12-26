@@ -13,11 +13,10 @@ public sealed record ScanProgress(long SourceId, string CurrentPath, int Discove
 
 public sealed record MediaQuery(
     string? SearchText = null, MediaType? MediaType = null, long? SourceId = null,
-    int? Year = null, int? Month = null, DateTimeOffset? FromUtc = null,
-    DateTimeOffset? ToUtc = null, long? MinimumFileSize = null, long? MaximumFileSize = null,
-    long? MinimumDurationMilliseconds = null, long? MaximumDurationMilliseconds = null,
+    DateTimeOffset? FromUtc = null, DateTimeOffset? ToUtc = null,
+    long? MinimumFileSize = null, long? MaximumDurationMilliseconds = null,
     string SortBy = "date", bool Descending = true, int Skip = 0, int Take = 500,
-    int? MinimumWidth = null, int? MinimumHeight = null, string? Camera = null, string? Orientation = null,
+    int? MinimumWidth = null, string? Camera = null, string? Orientation = null,
     string? FolderPath = null, bool HasCoordinates = false, long? PlaylistId = null,
     string? Artist = null, string? MusicAlbum = null);
 
@@ -25,7 +24,7 @@ public sealed record DuplicateCandidate(long MediaAssetId, string FilePath, long
 public sealed record DuplicateGroup(string Hash, long FileSize, IReadOnlyList<DuplicateCandidate> Files);
 public sealed record LibraryStatistics(long AssetCount, long PhotoCount, long VideoCount, long AudioCount, long TotalBytes, long ThumbnailBytes);
 public sealed record SourceTreeNode(long SourceId, string Name, string FullPath, bool IsAvailable, IReadOnlyList<FolderTreeNode> Folders);
-public sealed record FolderTreeNode(long Id, string Name, string FullPath, int? Year, int? Month, IReadOnlyList<FolderTreeNode> Children);
+public sealed record FolderTreeNode(string Name, string FullPath, IReadOnlyList<FolderTreeNode> Children);
 public sealed record ScanResult(int Discovered, int Added, int Updated, int Skipped, int Errors, bool WasCancelled, bool FolderTreeChanged = false);
 public sealed record PlaylistSummary(long Id, string Name, int Count);
 public sealed record MusicNotes(string? Prompt, string? NegativePrompt, string? Lyrics, string? Model, string? Genre,

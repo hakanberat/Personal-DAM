@@ -30,14 +30,12 @@ public sealed class WindowsMediaPlaybackService : IMediaPlaybackService
     public event EventHandler? PlaybackFailed;
     public MediaPlayer NativePlayer => _player;
     public bool IsPlaying => _player.PlaybackSession.PlaybackState == MediaPlaybackState.Playing;
-    public bool IsMuted => _player.IsMuted;
     public double Volume { get => _player.Volume; set => _player.Volume = Math.Clamp(value, 0, 1); }
     public double PlaybackRate { get => _player.PlaybackSession.PlaybackRate; set => _player.PlaybackSession.PlaybackRate = Math.Clamp(value, 0.25, 4); }
     public TimeSpan Position => _player.PlaybackSession.Position;
     public TimeSpan Duration => _player.PlaybackSession.NaturalDuration;
     public string? CurrentPath { get; private set; }
     public RepeatMode RepeatMode { get; set; }
-    public bool Shuffle { get; set; }
 
     public async Task PlayAsync(string path, TimeSpan? startPosition = null, CancellationToken cancellationToken = default)
     {

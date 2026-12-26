@@ -20,8 +20,6 @@ public sealed class MediaFolder
     public long? ParentId { get; set; }
     public required string FullPath { get; set; }
     public required string Name { get; set; }
-    public int? FolderYear { get; set; }
-    public int? FolderMonth { get; set; }
     public MediaSource? MediaSource { get; set; }
     public MediaFolder? Parent { get; set; }
     public ICollection<MediaFolder> Children { get; } = [];

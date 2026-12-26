@@ -159,7 +159,7 @@ public sealed class MediaScanner(
                 var created = new DateTimeOffset(info.CreationTimeUtc, TimeSpan.Zero);
                 var resolved = MediaDateResolver.Resolve(null, metadata.CaptureDateUtc, metadata.MetadataDateUtc, folderDate, created, modified);
                 await writer.WriteAsync(new PreparedAsset(path, info.Name, info.Extension, Path.GetDirectoryName(path)!, mediaType,
-                    info.Length, created, modified, metadata, folderDate, resolved, null), cancellationToken);
+                    info.Length, created, modified, metadata, folderDate, resolved), cancellationToken);
                 result.IncrementProcessed();
                 Report(source.Id, path, result, progress);
             }
@@ -262,7 +262,7 @@ public sealed class MediaScanner(
         asset.CameraModel = NullIfEmpty(item.Metadata.CameraModel);
         asset.Latitude = item.Metadata.Latitude;
         asset.Longitude = item.Metadata.Longitude;
-        asset.ThumbnailPath = item.ThumbnailPath;
+        asset.ThumbnailPath = null;
         asset.Availability = MediaAvailability.Available;
         asset.LastError = item.Metadata.Error;
         asset.LastIndexedUtc = DateTimeOffset.UtcNow;
@@ -286,9 +286,7 @@ public sealed class MediaScanner(
         MediaFolder? parent = null;
         if (!string.IsNullOrWhiteSpace(parentPath) && !PathComparer.Equals(parentPath, source.RootPath) && IsUnder(source.RootPath, parentPath))
             parent = EnsureFolder(db, source, parentPath, cache);
-        var parsed = FolderDateParser.Parse(Path.Combine(fullPath, "item.media"), source.RootPath);
-        var folder = new MediaFolder { MediaSourceId = source.Id, Parent = parent, FullPath = fullPath, Name = new DirectoryInfo(fullPath).Name,
-            FolderYear = parsed.Year, FolderMonth = parsed.Month };
+        var folder = new MediaFolder { MediaSourceId = source.Id, Parent = parent, FullPath = fullPath, Name = new DirectoryInfo(fullPath).Name };
         db.MediaFolders.Add(folder);
         cache[fullPath] = folder;
         return folder;
@@ -404,7 +402,7 @@ public sealed class MediaScanner(
     private sealed record ExistingAsset(long Id, string Path, long FileSize, DateTimeOffset FileModifiedUtc, MediaAvailability Availability);
     private sealed record PreparedAsset(string Path, string FileName, string Extension, string DirectoryPath, MediaType MediaType,
         long FileSize, DateTimeOffset CreatedUtc, DateTimeOffset ModifiedUtc, MediaMetadataSnapshot Metadata,
-        PartialMediaDate FolderDate, PartialMediaDate ResolvedDate, string? ThumbnailPath);
+        PartialMediaDate FolderDate, PartialMediaDate ResolvedDate);
 
     private sealed class MutableResult
     {

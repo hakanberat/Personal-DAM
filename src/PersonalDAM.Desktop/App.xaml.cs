@@ -30,7 +30,7 @@ public partial class App : Application
         window.Destroying += async (_, _) =>
         {
             if (window.Page is MainPage page) page.Dispose();
-            _services.GetRequiredService<IMediaWatcherService>().StopWatching();
+            await _services.GetRequiredService<IMediaWatcherService>().DisposeAsync();
             await _services.GetRequiredService<IMediaPlaybackService>().DisposeAsync();
         };
         return window;
@@ -47,7 +47,7 @@ public partial class App : Application
         }
     }
 
-    public static void SetCulture(string cultureName)
+    private static void SetCulture(string cultureName)
     {
         var culture = CultureInfo.GetCultureInfo(cultureName);
         CultureInfo.DefaultThreadCurrentCulture = culture;

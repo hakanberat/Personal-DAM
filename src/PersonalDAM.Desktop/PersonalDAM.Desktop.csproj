@@ -29,9 +29,6 @@
     <MauiIcon Include="Resources\AppIcon\appicon.svg" Color="#0B0D10" />
     <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0B0D10" BaseSize="160,160" />
     <MauiImage Include="Resources\Images\*.svg" />
-    <MauiImage Remove="Resources\Images\dotnet_bot.png" />
-    <MauiFont Remove="Resources\Fonts\**" />
-    <MauiAsset Remove="Resources\Raw\**" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\PersonalDAM.Core\PersonalDAM.Core.csproj" />
@@ -40,6 +37,6 @@
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.110" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.16" Condition="'$(Configuration)' == 'Debug'" />
   </ItemGroup>
 </Project>

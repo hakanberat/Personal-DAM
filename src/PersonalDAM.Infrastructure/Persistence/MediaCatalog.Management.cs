@@ -79,9 +79,11 @@ public sealed partial class MediaCatalog
         }
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var ids = await db.MediaAssets.Where(x => x.MediaType == MediaType.Audio && assetIds.Contains(x.Id))
-            .Where(x => !items.Any(item => item.MediaAssetId == x.Id)).Select(x => x.Id).ToListAsync(cancellationToken);
+            .Where(x => !items.Any(item => item.MediaAssetId == x.Id)).Select(x => x.Id).ToHashSetAsync(cancellationToken);
         var order = await items.MaxAsync(x => (int?)x.SortOrder, cancellationToken) ?? -1;
-        foreach (var id in ids) db.PlaylistItems.Add(new PlaylistItem { PlaylistId = playlistId, MediaAssetId = id, SortOrder = ++order });
+        foreach (var id in assetIds)
+            if (ids.Remove(id))
+                db.PlaylistItems.Add(new PlaylistItem { PlaylistId = playlistId, MediaAssetId = id, SortOrder = ++order });
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }

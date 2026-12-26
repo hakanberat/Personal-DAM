@@ -65,12 +65,26 @@ public sealed partial class MediaCatalog(IDbContextFactory<PersonalDamDbContext>
     public async Task<IReadOnlyList<MediaAsset>> QueryAssetsAsync(MediaQuery query, CancellationToken cancellationToken = default)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        var assets = db.ActiveAssets.AsNoTracking().Include(x => x.MusicDetails).AsQueryable();
+        return await OrderAssets(db, query).Include(x => x.MusicDetails)
+            .Skip(Math.Max(0, query.Skip)).Take(Math.Clamp(query.Take, 1, 2000)).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<long>> QueryAudioQueueAsync(MediaQuery query, CancellationToken cancellationToken = default)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        return await OrderAssets(db, query with { MediaType = MediaType.Audio })
+            .Select(asset => asset.Id).ToListAsync(cancellationToken);
+    }
+
+    private static IOrderedQueryable<MediaAsset> OrderAssets(PersonalDamDbContext db, MediaQuery query)
+    {
+        var assets = db.ActiveAssets.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(query.SearchText))
         {
             var term = query.SearchText.Trim();
-            var isYear = int.TryParse(term, out var numeric) && numeric is >= 1800 and <= 2200;
-            var isMonth = int.TryParse(term, out numeric) && numeric is >= 1 and <= 12;
+            var isNumber = int.TryParse(term, out var numeric);
+            var isYear = isNumber && numeric is >= 1800 and <= 2200;
+            var isMonth = isNumber && numeric is >= 1 and <= 12;
             assets = assets.Where(x =>
                 (isYear && (x.EffectiveYear == numeric || x.FolderYear == numeric)) ||
                 (isMonth && (x.EffectiveMonth == numeric || x.FolderMonth == numeric)) ||
@@ -84,8 +98,6 @@ public sealed partial class MediaCatalog(IDbContextFactory<PersonalDamDbContext>
         }
         if (query.MediaType is { } mediaType) assets = assets.Where(x => x.MediaType == mediaType);
         if (query.SourceId is { } sourceId) assets = assets.Where(x => x.MediaSourceId == sourceId);
-        if (query.Year is { } year) assets = assets.Where(x => x.EffectiveYear == year);
-        if (query.Month is { } month) assets = assets.Where(x => x.EffectiveMonth == month);
         if (query.FolderPath is { } folder)
         {
             var prefix = Path.EndsInDirectorySeparator(folder) ? folder : folder + Path.DirectorySeparatorChar;
@@ -99,11 +111,8 @@ public sealed partial class MediaCatalog(IDbContextFactory<PersonalDamDbContext>
         if (query.FromUtc is { } from) assets = assets.Where(x => x.EffectiveDateUtc >= from);
         if (query.ToUtc is { } to) assets = assets.Where(x => x.EffectiveDateUtc <= to);
         if (query.MinimumFileSize is { } minSize) assets = assets.Where(x => x.FileSize >= minSize);
-        if (query.MaximumFileSize is { } maxSize) assets = assets.Where(x => x.FileSize <= maxSize);
-        if (query.MinimumDurationMilliseconds is { } minDuration) assets = assets.Where(x => x.DurationMilliseconds >= minDuration);
         if (query.MaximumDurationMilliseconds is { } maxDuration) assets = assets.Where(x => x.DurationMilliseconds <= maxDuration);
         if (query.MinimumWidth is { } minWidth) assets = assets.Where(x => x.Width >= minWidth);
-        if (query.MinimumHeight is { } minHeight) assets = assets.Where(x => x.Height >= minHeight);
         if (!string.IsNullOrWhiteSpace(query.Camera)) assets = assets.Where(x => x.CameraModel != null && EF.Functions.Like(x.CameraModel, $"%{query.Camera.Trim()}%"));
         if (string.Equals(query.Orientation, "landscape", StringComparison.OrdinalIgnoreCase)) assets = assets.Where(x => x.Width > x.Height);
         if (string.Equals(query.Orientation, "portrait", StringComparison.OrdinalIgnoreCase)) assets = assets.Where(x => x.Height > x.Width);
@@ -121,7 +130,7 @@ public sealed partial class MediaCatalog(IDbContextFactory<PersonalDamDbContext>
             (_, false) => assets.OrderBy(x => x.EffectiveDateUtc),
             _ => assets.OrderByDescending(x => x.EffectiveDateUtc)
         };
-        return await sorted.ThenBy(x => x.Id).Skip(Math.Max(0, query.Skip)).Take(Math.Clamp(query.Take, 1, 2000)).ToListAsync(cancellationToken);
+        return sorted.ThenBy(x => x.Id);
     }
 
     public async Task<MediaAsset?> FindAssetAsync(long assetId, CancellationToken cancellationToken = default)
@@ -225,7 +234,7 @@ public sealed partial class MediaCatalog(IDbContextFactory<PersonalDamDbContext>
     }
 
     private static FolderTreeNode[] BuildChildren(ILookup<long?, MediaFolder> folders, long? parentId) =>
-        folders[parentId].Select(x => new FolderTreeNode(x.Id, x.Name, x.FullPath, x.FolderYear, x.FolderMonth, BuildChildren(folders, x.Id))).ToArray();
+        folders[parentId].Select(x => new FolderTreeNode(x.Name, x.FullPath, BuildChildren(folders, x.Id))).ToArray();
 
     private static string ValidateName(string name)
     {

@@ -21,7 +21,6 @@
   <data name="Videos" xml:space="preserve"><value>Videolar</value></data>
   <data name="CreateArchive" xml:space="preserve"><value>Arşivinizi oluşturun</value></data>
   <data name="EmptyDescription" xml:space="preserve"><value>Fotoğraf, video ve müziklerinizi içeren bir klasör seçin.</value></data>
-  <data name="AddFolder" xml:space="preserve"><value>Klasör ekle</value></data>
   <data name="Remove" xml:space="preserve"><value>Kaldır</value></data>
   <data name="Rescan" xml:space="preserve"><value>Yeniden tara</value></data>
   <data name="OpenFolder" xml:space="preserve"><value>İçeren klasörü aç</value></data>
@@ -50,10 +49,8 @@
   <data name="ClearCache" xml:space="preserve"><value>Küçük resim önbelleğini temizle</value></data>
   <data name="Backup" xml:space="preserve"><value>Veritabanını yedekle</value></data>
   <data name="Restore" xml:space="preserve"><value>Veritabanını geri yükle</value></data>
-  <data name="Version" xml:space="preserve"><value>Uygulama sürümü</value></data>
   <data name="StorageStats" xml:space="preserve"><value>Depolama istatistikleri</value></data>
   <data name="MapEmpty" xml:space="preserve"><value>GPS koordinatı bulunan medya yok.</value></data>
-  <data name="MusicEmpty" xml:space="preserve"><value>Henüz dizine alınmış ses dosyası yok.</value></data>
   <data name="ConfirmRemoveSource" xml:space="preserve"><value>Bu kaynak arşivden kaldırılsın mı? Aynı klasörü yeniden eklediğinizde dosyalar ve notlar tekrar görünür.</value></data>
   <data name="Error" xml:space="preserve"><value>Hata</value></data>
   <data name="Close" xml:space="preserve"><value>Kapat</value></data>

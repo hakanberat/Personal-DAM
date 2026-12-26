@@ -6,6 +6,7 @@
 *.coverage
 *.coveragexml
 .vs/
+.DS_Store
 *.user
 *.suo
 /artifacts/
@@ -13,11 +14,13 @@
 Arsivim-Setup-*-x64.exe
 **/Cache/
 **/Thumbnails/
+**/Backups/
 /local-data/
 /media/
 /personal-media/
 *.db
 *.db-*
+*.db.bak
 *.sqlite
 *.sqlite-*
 *.sqlite3
@@ -27,6 +30,8 @@ Arsivim-Setup-*-x64.exe
 .env.*
 !.env.example
 appsettings.Local.json
+secrets.json
+credentials.json
 *.pfx
 *.p12
 *.key

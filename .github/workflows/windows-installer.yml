@@ -1,0 +1,141 @@
+name: Build Windows installer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Restore and build
+        run: |
+          dotnet workload restore PersonalDAM.slnx
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet restore PersonalDAM.slnx --configfile NuGet.Config -p:Configuration=Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet build PersonalDAM.slnx -c Release --no-restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test with Windows audio endpoint detection
+        run: |
+          # These are disposable hosted runners. Start audio services before checking the render device.
+          foreach ($service in @('AudioEndpointBuilder', 'Audiosrv')) {
+            $audio = Get-Service -Name $service -ErrorAction Stop
+            if ($audio.StartType -eq 'Disabled') {
+              Set-Service -Name $service -StartupType Manual -ErrorAction Stop
+            }
+            if ($audio.Status -ne 'Running') {
+              Start-Service -Name $service -ErrorAction Stop
+            }
+            (Get-Service -Name $service).WaitForStatus('Running', [TimeSpan]::FromSeconds(15))
+          }
+          Get-Service AudioEndpointBuilder, Audiosrv | Format-Table Name, Status, StartType
+
+          # MMDevice API: eRender=0; eConsole=0, eMultimedia=1. The native HRESULT
+          # E_NOTFOUND (0x80070490) specifically means no default endpoint exists.
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class AudioRenderProbe
+          {
+              [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"),
+               InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+              private interface IMMDeviceEnumerator
+              {
+                  [PreserveSig] int EnumAudioEndpoints(int flow, uint mask, out IntPtr devices);
+                  [PreserveSig] int GetDefaultAudioEndpoint(int flow, int role, out IntPtr endpoint);
+              }
+              public static int Probe(int role)
+              {
+                  object enumerator = Activator.CreateInstance(Type.GetTypeFromCLSID(
+                      new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")));
+                  try
+                  {
+                      IntPtr endpoint;
+                      int result = ((IMMDeviceEnumerator)enumerator).GetDefaultAudioEndpoint(0, role, out endpoint);
+                      if (endpoint != IntPtr.Zero) Marshal.Release(endpoint);
+                      return result;
+                  }
+                  finally { Marshal.ReleaseComObject(enumerator); }
+              }
+          }
+          '@
+          $console = [AudioRenderProbe]::Probe(0)
+          $multimedia = [AudioRenderProbe]::Probe(1)
+          'Default render endpoints: console=0x{0:X8}; multimedia=0x{1:X8}' -f $console,$multimedia
+          $notFound = -2147023728
+          $testArgs = @('test', 'tests/PersonalDAM.Tests', '-c', 'Release', '--no-build')
+          if ($console -eq $notFound -and $multimedia -eq $notFound) {
+            $reason = 'No default audio render endpoint (MMDevice E_NOTFOUND for both console and multimedia). Only the native audio playback test is excluded; it remains enabled on Windows PCs.'
+            Write-Warning $reason
+            $reason >> $env:GITHUB_STEP_SUMMARY
+            $testArgs += @('--filter', 'FullyQualifiedName!=PersonalDAM.Tests.WindowsMediaTests.NativeAudioOpensASilentWaveFixtureAndReleasesIt')
+          } elseif (($console -ne 0 -and $console -ne $notFound) -or ($multimedia -ne 0 -and $multimedia -ne $notFound)) {
+            throw 'Unexpected audio endpoint detection result; refusing to exclude any test.'
+          }
+          dotnet @testArgs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publish self-contained Windows x64 app
+        run: |
+          $project = [xml](Get-Content -Raw src/PersonalDAM.Desktop/PersonalDAM.Desktop.csproj)
+          $version = $project.Project.PropertyGroup.Version | Where-Object { $_ }
+          $installerVersion = (Select-String -Path installer/Arsivim.iss -Pattern '^#define AppVersion "([\d.]+)"$').Matches.Groups[1].Value
+          if (!$version -or $version -ne $installerVersion) { throw 'Application and installer versions do not match.' }
+          dotnet publish src/PersonalDAM.Desktop/PersonalDAM.Desktop.csproj -c Release -r win-x64 --self-contained -o "publish/$version/win-x64"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "APP_VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Install pinned Inno Setup compiler
+        run: |
+          $setup = Join-Path $env:RUNNER_TEMP 'innosetup-7.1.1-x64.exe'
+          Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe' -OutFile $setup
+          $expected = '8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0'
+          if ((Get-FileHash $setup -Algorithm SHA256).Hash -ne $expected) { throw 'Compiler download checksum mismatch.' }
+          $dir = Join-Path $env:RUNNER_TEMP 'InnoSetup7'
+          $install = Start-Process $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-','/CURRENTUSER',"/DIR=`"$dir`"") -PassThru -Wait
+          if ($install.ExitCode -ne 0) { throw "Inno Setup install failed: $($install.ExitCode)" }
+          $compiler = Join-Path $dir 'ISCC.exe'
+          if (!(Test-Path $compiler) -or !(Test-Path (Join-Path $dir 'Languages/Turkish.isl'))) { throw 'Compiler or Turkish translation missing.' }
+          "ISCC_PATH=$compiler" >> $env:GITHUB_ENV
+
+      - name: Create and validate installer
+        run: |
+          & ./installer/Build-Installer.ps1 -Compiler $env:ISCC_PATH
+          $installer = "artifacts/installer/Arsivim-Setup-${env:APP_VERSION}-x64.exe"
+          if (!(Test-Path $installer)) { throw 'Installer is missing.' }
+          $installRoot = Join-Path $env:RUNNER_TEMP 'arsivim-install-test'
+          $testInstall = Start-Process $installer -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',"/DIR=`"$installRoot`"") -PassThru -Wait
+          if ($testInstall.ExitCode -ne 0) { throw "Installer smoke test failed: $($testInstall.ExitCode)" }
+          foreach ($file in @('PersonalDAM.Desktop.exe','coreclr.dll','Microsoft.UI.Xaml.dll','e_sqlite3.dll')) {
+            if (!(Test-Path (Join-Path $installRoot $file))) { throw "Installed file missing: $file" }
+          }
+          $uninstaller = Get-ChildItem -LiteralPath $installRoot -Filter 'unins*.exe' | Select-Object -First 1
+          if (!$uninstaller) { throw 'Uninstaller is missing.' }
+          $testUninstall = Start-Process $uninstaller.FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -PassThru -Wait
+          if ($testUninstall.ExitCode -ne 0) { throw "Uninstall smoke test failed: $($testUninstall.ExitCode)" }
+          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $(Split-Path $installer -Leaf)" | Set-Content -Encoding ascii "$installer.sha256"
+
+      - name: Upload installer for review
+        uses: actions/upload-artifact@v6
+        with:
+          name: Arsivim-Windows-x64
+          path: artifacts/installer/Arsivim-Setup-*
+          if-no-files-found: error

@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>PersonalDAM.Desktop</RootNamespace>
+    <UseMaui>true</UseMaui>
+    <MauiXamlInflator>SourceGen</MauiXamlInflator>
+    <SingleProject>true</SingleProject>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationTitle>Arşivim</ApplicationTitle>
+    <ApplicationId>com.hbd.personaldam</ApplicationId>
+    <Version>1.0.1</Version>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+    <ApplicationVersion>2</ApplicationVersion>
+    <Product>$(ApplicationTitle)</Product>
+    <Company>Hakan Berat Demircan</Company>
+    <WindowsPackageType>None</WindowsPackageType>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <SelfContained>true</SelfContained>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+  <ItemGroup>
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" Color="#0B0D10" />
+    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0B0D10" BaseSize="160,160" />
+    <MauiImage Include="Resources\Images\*.svg" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PersonalDAM.Core\PersonalDAM.Core.csproj" />
+    <ProjectReference Include="..\PersonalDAM.Infrastructure\PersonalDAM.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.110" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.16" Condition="'$(Configuration)' == 'Debug'" />
+  </ItemGroup>
+</Project>

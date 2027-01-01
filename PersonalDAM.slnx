@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PersonalDAM.Core/PersonalDAM.Core.csproj" />
+    <Project Path="src/PersonalDAM.Desktop/PersonalDAM.Desktop.csproj" />
+    <Project Path="src/PersonalDAM.Infrastructure/PersonalDAM.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PersonalDAM.Tests/PersonalDAM.Tests.csproj" />
+  </Folder>
+</Solution>

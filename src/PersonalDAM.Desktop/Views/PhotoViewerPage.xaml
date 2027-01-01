@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage x:Class="PersonalDAM.Desktop.Views.PhotoViewerPage" xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:viewModels="clr-namespace:PersonalDAM.Desktop.ViewModels" xmlns:loc="clr-namespace:PersonalDAM.Desktop.Localization" x:Name="Page" x:DataType="viewModels:PhotoViewerViewModel" BackgroundColor="#07090B" Padding="0">
+  <Grid RowDefinitions="58,*" ColumnDefinitions="*,Auto">
+    <Grid Grid.Row="0" Grid.ColumnSpan="2" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto" Padding="10,6" BackgroundColor="#101318" ColumnSpacing="6">
+      <Button Text="←" Clicked="OnClose" ToolTipProperties.Text="{loc:Translate Key=Close}" />
+      <Button Grid.Column="1" Text="‹" Command="{Binding PreviousCommand}" ToolTipProperties.Text="{loc:Translate Key=Previous}" />
+      <Button Grid.Column="2" Text="›" Command="{Binding NextCommand}" ToolTipProperties.Text="{loc:Translate Key=Next}" />
+      <Label Grid.Column="3" Text="{Binding Title}" FontAttributes="Bold" VerticalTextAlignment="Center" LineBreakMode="MiddleTruncation" Margin="14,0" />
+      <Button Grid.Column="4" Text="{loc:Translate Key=Slideshow}" Command="{Binding ToggleSlideshowCommand}" />
+      <Button Grid.Column="5" Text="↻" Command="{Binding RotateCommand}" />
+      <Button Grid.Column="6" Text="{loc:Translate Key=Metadata}" Command="{Binding ToggleInfoCommand}" />
+      <Button Grid.Column="7" Text="{loc:Translate Key=Fullscreen}" Clicked="OnFullscreen" />
+      <Button Grid.Column="8" Text="{loc:Translate Key=Fit}" Clicked="OnFit" />
+      <Button Grid.Column="9" Text="{loc:Translate Key=ActualSize}" Clicked="OnActualSize" />
+    </Grid>
+    <Grid Grid.Row="1" Grid.Column="0" BackgroundColor="#07090B" IsClippedToBounds="True">
+      <Image x:Name="Photo" Source="{Binding Asset.FilePath}" Aspect="AspectFit" Rotation="{Binding Rotation}" />
+    </Grid>
+    <Border Grid.Row="1" Grid.Column="1" IsVisible="{Binding IsInfoVisible}" WidthRequest="320" BackgroundColor="#101318" StrokeThickness="1" Padding="18">
+      <ScrollView><VerticalStackLayout Spacing="12"><Label Text="{loc:Translate Key=Metadata}" FontSize="22" FontAttributes="Bold" /><Label Text="{Binding MetadataText}" Style="{StaticResource Muted}" /><Button Text="{loc:Translate Key=OpenFolder}" Command="{Binding OpenFolderCommand}" /></VerticalStackLayout></ScrollView>
+    </Border>
+  </Grid>
+</ContentPage>
